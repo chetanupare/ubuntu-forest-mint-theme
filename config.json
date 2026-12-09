@@ -1,0 +1,29 @@
+{
+  "_comment": "Forest Mint Desktop Theme — Personal Configuration. Edit ~/.config/forest-mint/config.json and reload.",
+  "city": "Pune",
+  "weather_unit": "celsius",
+  "language": "en",
+  "clock_24h": true,
+  "preferred_monitor": "primary",
+  "calendar_ics": "~/.config/forest-mint/agenda.ics",
+  "todos_file": "~/.config/forest-mint/todos.json",
+  "github_username": "chetanupare",
+  "freellm_url": "http://127.0.0.1:3001",
+  "freellm_api_key": "",
+  "freellm_model": "auto",
+  "freellm_voice": "alloy",
+  "ha_url": "http://127.0.0.1:8123",
+  "ha_token": "",
+  "rss_url": "https://hnrss.org/frontpage",
+  "rss_source_label": "Hacker News",
+  "rail_label": "UBUNTU 26.04 LTS PERSONAL",
+  "refresh_intervals": {
+    "clock_sec": 1,
+    "system_sec": 2,
+    "mpris_sec": 2,
+    "weather_sec": 900,
+    "agenda_sec": 60,
+    "github_sec": 1800,
+    "rss_sec": 1800
+  }
+}

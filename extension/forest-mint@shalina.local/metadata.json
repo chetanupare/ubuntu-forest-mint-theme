@@ -1,0 +1,7 @@
+{
+  "uuid": "forest-mint@shalina.local",
+  "name": "Forest Mint Desktop",
+  "description": "Evergreen forest & mint desktop composition with left rail, oversized clock, live weather, editable checklist, MPRIS lyrics, system meters, agenda, GitHub contributions, and RSS feed.",
+  "shell-version": ["50"],
+  "version": 1
+}

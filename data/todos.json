@@ -1,0 +1,22 @@
+[
+  {
+    "id": "t1",
+    "text": "Review data visualization examples",
+    "done": true
+  },
+  {
+    "id": "t2",
+    "text": "Update CV + LinkedIn profile",
+    "done": false
+  },
+  {
+    "id": "t3",
+    "text": "Finish project README / Todo",
+    "done": false
+  },
+  {
+    "id": "t4",
+    "text": "Prepare notes for tomorrow",
+    "done": false
+  }
+]

@@ -1,0 +1,126 @@
+# Forest Mint Desktop Theme (Ubuntu 26.04.1 LTS / GNOME 50)
+
+A native GNOME Shell 50 desktop composition and command center layered directly over your wallpaper (`Main.layoutManager._backgroundGroup`), keeping ordinary application windows unobstructed while putting live widgets, AI voice/text chat, an animated desktop companion (**Moss**), Docker management, and local Smart Home controls one click away.
+
+![Forest Mint Desktop](docs/desktop.jpg)
+
+<details>
+<summary>Smart Home Hub Panel Preview (Jio AirFiber, Bluetooth Speaker, Android TV Remote, Alexa Matter)</summary>
+
+![Smart Home Hub](docs/smarthome.jpg)
+
+</details>
+
+## Features
+
+- **Left Frosted Vertical Rail**:
+  - Workspace switcher, Show Desktop, App Drawer, Notifications, Quick Settings, Settings, and Power menu (Suspend, Restart, Power Off, Logout).
+  - Quick popovers for **Volume** (`wpctl`), **Brightness** (`org.freedesktop.login1`), **Wi-Fi** (`nmcli` scan/connect/toggle), and **Bluetooth** (`bluetoothctl`).
+  - **Docker Containers Panel**: Scrollable list of all containers with live status and start/stop/restart controls.
+  - **Smart Home Hub Panel**:
+    - **Router** (`Jio AirFiber` / default gateway): Live ping latency, copy IP, open admin UI.
+    - **Bluetooth Speaker** (`Aavante Bar 1190`): Connect/disconnect, set as default PipeWire audio output, volume/mute.
+    - **Android / Google TV** (`Family Room TV`): Play/Pause, Volume +/-, expandable D-Pad remote (`← ↑ OK ↓ → Back Home Mute`), separate Power control.
+    - **Alexa Matter Bridge** (`home-assistant-matter-hub`): Live commissioning & fabric status.
+    - **Alexa TTS**: Optional Echo Dot announcement bar when `alexa_media` is configured.
+- **Desktop Widgets (Wallpaper Layer)**:
+  - **Upper Center**: Oversized mint 24-hour clock (`tabular-nums`) and date.
+  - **Upper Left**: Live weather (Open-Meteo, default `Pune`) + persistent interactive To-Do checklist.
+  - **Lower Left**: MPRIS Now Playing widget with track metadata, playback controls, volume, and synced lyrics when available.
+  - **Upper Right**: Live desktop notifications + ICS Agenda (`agenda.ics`) + real-time CPU, Memory, Disk, and Network meters.
+  - **Lower Right**: Live GitHub contributions heatmap, annual count, streak & repo stats (`chetanupare`), plus Hacker News / RSS feed.
+  - **Bottom Center**: **FreeLLM AI Assistant** with voice mic auto-capture, TTS voice replay, conversation history, request cancellation, and desktop control actions.
+- **Moss Desktop Companion**:
+  - Flat terracotta-orange pixel companion rendered directly inside the Wayland desktop layer via `St.DrawingArea` + Cairo (with a standalone GTK3+Cairo copy at `~/.local/bin/moss.py`).
+  - Perches above the FreeLLM chat panel (or beside the rail launcher when collapsed), tracks gaze while typing, reacts to FreeLLM events (`wake`, `approach`, `thinking`, `cheer`, `fail`, `sleep`), supports petting, dragging with persistent free placement, and a right-click treats menu (**Give Moss a berry**, **Play peekaboo**, **Take a nap**, **Return to chat**, **Disable Moss**).
+
+## Requirements
+
+- **OS**: Ubuntu 26.04.1 LTS (or Ubuntu 24.04+ with GNOME Shell 46–50)
+- **Session**: Wayland or X11
+- **Packages**: `python3`, `python3-gi`, `python3-cairo`, `gir1.2-gtk-3.0`, `playerctl`, `curl`
+- **Optional**: `docker` (for Docker panel & Smart Home Hub stack), `wpctl` / `pactl` / `nmcli` / `bluetoothctl`
+
+## Installation
+
+```bash
+git clone https://github.com/chetanupare/ubuntu-forest-mint-theme.git
+cd ubuntu-forest-mint-theme
+chmod +x install.sh uninstall.sh
+./install.sh
+```
+
+What `install.sh` does:
+1. Detects OS, GNOME Shell version, session type (`wayland`/`x11`), resolution, and scaling.
+2. Backs up your original GNOME `gsettings` once to `~/.local/share/forest-mint-backup/gsettings.env` (preserved across reinstalls).
+3. Installs `forest_data.py`, `moss.py`, and `forest-mint-moss` to `~/.local/bin/`.
+4. Copies default `config.json`, `todos.json`, and `agenda.ics` to `~/.config/forest-mint/` **only if they do not already exist** (preserving your edits on reinstall).
+5. Installs the wallpaper to `~/.local/share/forest-mint/` and enables `forest-mint@shalina.local`.
+
+*(On Wayland, if GNOME Shell hasn't scanned the new extension yet, log out and log back in once.)*
+
+## Configuration
+
+All personal settings live in `~/.config/forest-mint/config.json`:
+
+```json
+{
+  "city": "Pune",
+  "weather_unit": "celsius",
+  "language": "en",
+  "clock_24h": true,
+  "preferred_monitor": "primary",
+  "calendar_ics": "~/.config/forest-mint/agenda.ics",
+  "todos_file": "~/.config/forest-mint/todos.json",
+  "github_username": "chetanupare",
+  "freellm_url": "http://127.0.0.1:3001",
+  "freellm_api_key": "",
+  "freellm_model": "auto",
+  "freellm_voice": "alloy",
+  "ha_url": "http://127.0.0.1:8123",
+  "ha_token": "",
+  "matter_hub_url": "http://127.0.0.1:8482",
+  "bt_speaker_mac": "D5:1A:86:26:88:23",
+  "bt_speaker_name": "Aavante Bar 1190",
+  "rss_url": "https://hnrss.org/frontpage",
+  "rss_source_label": "Hacker News",
+  "rail_label": "UBUNTU 26.04 LTS PERSONAL",
+  "moss_enabled": true
+}
+```
+
+> **Security note**: Keep your `freellm_api_key` and `ha_token` only in `~/.config/forest-mint/config.json` — never commit secrets to the repository `config.json`.
+
+### Toggle Moss Independently
+
+```bash
+~/.local/bin/forest-mint-moss status
+~/.local/bin/forest-mint-moss off
+~/.local/bin/forest-mint-moss on
+```
+
+### Reload Extension
+
+```bash
+gnome-extensions disable forest-mint@shalina.local && sleep 1 && gnome-extensions enable forest-mint@shalina.local
+```
+
+## Verification
+
+```bash
+python3 ~/.local/bin/forest_data.py all
+python3 ~/.local/bin/forest_data.py smarthome
+python3 ~/.local/bin/forest_data.py docker
+```
+
+## Uninstall & Restore Original GNOME Settings
+
+```bash
+./uninstall.sh
+```
+
+Restores your backed-up `gsettings`, disables `forest-mint@shalina.local`, and re-enables the default Ubuntu dock and desktop icons.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

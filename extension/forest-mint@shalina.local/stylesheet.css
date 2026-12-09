@@ -1,0 +1,627 @@
+/* Forest Mint Desktop — GNOME Shell 50 English Stylesheet */
+
+.fm-desktop-layer {
+    background-color: transparent;
+}
+
+.fm-col-gap-sm { spacing: 5px; }
+.fm-col-gap-lg { spacing: 18px; }
+.fm-row-gap-sm { spacing: 8px; }
+.fm-row-gap-md { spacing: 12px; }
+.fm-row-gap-lg { spacing: 16px; }
+.fm-gh-grid { spacing: 3px; }
+
+/* Left Vertical Rail */
+.fm-rail {
+    width: 54px;
+    min-width: 54px;
+    background-color: rgba(8, 15, 13, 0.56);
+    border-right: 1px solid rgba(156, 246, 200, 0.22);
+    padding: 12px 0;
+    spacing: 4px;
+}
+
+.fm-rail-launcher {
+    width: 36px;
+    height: 36px;
+    border-radius: 99px;
+    background-color: #9cf6c8;
+    color: #061412;
+}
+
+.fm-rail-launcher:hover {
+    background-color: #bbf7d0;
+}
+
+.fm-rail-apps {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background-color: rgba(156, 246, 200, 0.14);
+    border: 1px solid rgba(156, 246, 200, 0.35);
+    color: #9cf6c8;
+    margin-top: 4px;
+}
+
+.fm-rail-apps:hover {
+    background-color: rgba(156, 246, 200, 0.28);
+    color: #ffffff;
+}
+
+.fm-ws-box {
+    spacing: 8px;
+    margin-top: 10px;
+}
+
+.fm-ws-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    background-color: rgba(230, 244, 234, 0.28);
+}
+
+.fm-ws-dot-active {
+    width: 10px;
+    height: 22px;
+    border-radius: 99px;
+    background-color: #9cf6c8;
+}
+
+.fm-running-box {
+    spacing: 6px;
+    margin-top: 10px;
+}
+
+.fm-rail-app-btn {
+    width: 36px;
+    height: 32px;
+    border-radius: 8px;
+    border-left: 2px solid transparent;
+}
+
+.fm-rail-app-btn:hover {
+    background-color: rgba(156, 246, 200, 0.16);
+}
+
+.fm-rail-app-btn-active {
+    background-color: rgba(156, 246, 200, 0.22);
+    border-left: 2px solid #9cf6c8;
+}
+
+.fm-rail-vertical {
+    color: rgba(167, 196, 181, 0.78);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+}
+
+.fm-rail-date {
+    color: #e6f4ea;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.fm-rail-time {
+    color: #9cf6c8;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 4px;
+}
+
+.fm-rail-btn {
+    width: 36px;
+    height: 30px;
+    border-radius: 8px;
+    color: #b7d7c8;
+}
+
+.fm-rail-btn:hover {
+    background-color: rgba(156, 246, 200, 0.16);
+    color: #9cf6c8;
+}
+
+.fm-rail-ai {
+    width: 36px;
+    height: 30px;
+    border-radius: 8px;
+    background-color: rgba(156, 246, 200, 0.14);
+    border: 1px solid rgba(156, 246, 200, 0.35);
+    color: #9cf6c8;
+}
+
+.fm-rail-ai:hover {
+    background-color: rgba(156, 246, 200, 0.28);
+    color: #ffffff;
+}
+
+.fm-rail-btn-off {
+    color: rgba(183, 215, 200, 0.38);
+}
+
+.fm-rail-power {
+    color: #fca5a5;
+}
+
+.fm-rail-power:hover {
+    background-color: rgba(248, 113, 113, 0.20);
+    color: #fecaca;
+}
+
+/* Power Menu Popover */
+.fm-power-menu {
+    background-color: rgba(8, 15, 13, 0.96);
+    border: 1px solid rgba(156, 246, 200, 0.30);
+    border-radius: 12px;
+    padding: 8px;
+    spacing: 4px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.fm-power-item {
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: #e6f4ea;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.fm-power-item:hover {
+    background-color: rgba(156, 246, 200, 0.16);
+    color: #9cf6c8;
+}
+
+.fm-power-item-danger:hover {
+    background-color: rgba(248, 113, 113, 0.20);
+    color: #fecaca;
+}
+
+/* Upper Center Clock */
+.fm-date-label {
+    color: #e6f4ea;
+    font-size: 21px;
+    font-weight: 600;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+.fm-clock-label {
+    color: #a7f3ce;
+    font-family: "Nunito Black", "Nunito Heavy", "Nunito", sans-serif;
+    font-size: 184px;
+    font-weight: 900;
+    letter-spacing: -4px;
+    font-feature-settings: "tnum";
+    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Section Headers & Dividers */
+.fm-sec-row {
+    spacing: 8px;
+    margin-bottom: 4px;
+}
+
+.fm-sec-header {
+    color: #9cc4b0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.fm-sec-action {
+    color: #9cc4b0;
+    font-size: 11px;
+    padding: 0 4px;
+    border-radius: 4px;
+}
+
+.fm-sec-action:hover {
+    color: #9cf6c8;
+    background-color: rgba(156, 246, 200, 0.14);
+}
+
+.fm-divider {
+    height: 1px;
+    background-color: rgba(156, 246, 200, 0.18);
+    margin-bottom: 10px;
+}
+
+/* Weather */
+.fm-weather-temp {
+    color: #9cf6c8;
+    font-size: 52px;
+    font-weight: 800;
+}
+
+.fm-weather-desc {
+    color: #e6f4ea;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fm-weather-sub {
+    color: #9cb8aa;
+    font-size: 10.5px;
+}
+
+.fm-forecast-col {
+    min-width: 52px;
+    width: 52px;
+}
+
+.fm-forecast-day {
+    color: #9cc4b0;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-align: center;
+}
+
+.fm-forecast-temp {
+    color: #f1fbf5;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+}
+
+/* Checklist */
+.fm-todo-row {
+    spacing: 8px;
+    padding: 3px 4px;
+    border-radius: 6px;
+}
+
+.fm-todo-row:hover {
+    background-color: rgba(156, 246, 200, 0.08);
+}
+
+.fm-todo-check {
+    width: 15px;
+    height: 15px;
+    border-radius: 99px;
+    border: 1.5px solid #9cf6c8;
+    color: #061412;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+.fm-todo-check-done {
+    background-color: rgba(156, 246, 200, 0.72);
+    border-color: rgba(156, 246, 200, 0.72);
+}
+
+.fm-todo-text {
+    color: #f1fbf5;
+    font-size: 12px;
+}
+
+.fm-todo-text-done {
+    color: #709080;
+    text-decoration: line-through;
+}
+
+.fm-todo-del {
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 11px;
+    padding: 0 4px;
+}
+
+.fm-todo-del:hover {
+    color: #fca5a5;
+}
+
+.fm-todo-entry {
+    background-color: rgba(8, 16, 13, 0.55);
+    border: 1px solid rgba(156, 246, 200, 0.25);
+    border-radius: 6px;
+    color: #e6f4ea;
+    font-size: 11.5px;
+    padding: 4px 8px;
+    margin-top: 4px;
+}
+
+/* Lyrics & Now Playing */
+.fm-lyric-sub {
+    color: #9cc4b0;
+    font-size: 10px;
+}
+
+.fm-lyric-main {
+    color: #f0fdf4;
+    font-size: 15px;
+    font-weight: 600;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.fm-lyric-trans {
+    color: #bbf7d0;
+    font-size: 11px;
+    font-style: italic;
+}
+
+.fm-art-square {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    min-height: 52px;
+    max-width: 52px;
+    max-height: 52px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(156, 246, 200, 0.45);
+    background-color: rgba(8, 18, 15, 0.85);
+    background-size: cover;
+}
+
+.fm-live-badge {
+    background-color: rgba(248, 113, 113, 0.24);
+    border: 1px solid rgba(248, 113, 113, 0.75);
+    border-radius: 5px;
+    color: #fecaca;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 6px;
+    letter-spacing: 0.8px;
+}
+
+.fm-track-title {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fm-track-artist {
+    color: #9cb8aa;
+    font-size: 11px;
+}
+
+.fm-media-btn {
+    color: #e6f4ea;
+    background-color: rgba(156, 246, 200, 0.12);
+    border: 1px solid rgba(156, 246, 200, 0.28);
+    padding: 4px 8px;
+    border-radius: 7px;
+}
+
+.fm-media-btn:hover {
+    background-color: rgba(156, 246, 200, 0.28);
+    color: #ffffff;
+}
+
+.fm-vol-btn {
+    color: #b7d7c8;
+    padding: 2px 5px;
+    border-radius: 5px;
+}
+
+.fm-vol-btn:hover {
+    background-color: rgba(156, 246, 200, 0.18);
+    color: #9cf6c8;
+}
+
+.fm-meter-track {
+    height: 3px;
+    border-radius: 99px;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.fm-meter-fill {
+    height: 3px;
+    border-radius: 99px;
+    background-color: #9cf6c8;
+}
+
+/* Agenda & System */
+.fm-agenda-time {
+    color: #9cf6c8;
+    font-size: 12px;
+    font-weight: 700;
+    width: 48px;
+}
+
+.fm-agenda-title {
+    color: #f1fbf5;
+    font-size: 12px;
+}
+
+.fm-agenda-past {
+    color: #6f8f80;
+}
+
+.fm-sys-label {
+    color: #b7d7c8;
+    font-size: 11.5px;
+    width: 66px;
+}
+
+.fm-sys-val {
+    color: #e6f4ea;
+    font-size: 11.5px;
+    font-weight: 600;
+    width: 42px;
+    text-align: right;
+}
+
+.fm-net-sub {
+    color: #9cb8aa;
+    font-size: 10.5px;
+    text-align: right;
+}
+
+/* GitHub & News */
+.fm-gh-day {
+    color: #9cb8aa;
+    font-size: 9px;
+    height: 10px;
+    text-align: right;
+}
+
+.fm-gh-cell {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.fm-gh-0 { background-color: rgba(255, 255, 255, 0.08); }
+.fm-gh-1 { background-color: rgba(156, 246, 200, 0.25); }
+.fm-gh-2 { background-color: rgba(156, 246, 200, 0.50); }
+.fm-gh-3 { background-color: rgba(156, 246, 200, 0.78); }
+.fm-gh-4 { background-color: #9cf6c8; }
+
+.fm-gh-big {
+    color: #f0fdf4;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.fm-gh-sub {
+    color: #9cb8aa;
+    font-size: 11px;
+    margin-bottom: 4px;
+}
+
+.fm-gh-stat {
+    color: #b7d7c8;
+    font-size: 11.5px;
+}
+
+.fm-news-btn {
+    padding: 2px 4px;
+    border-radius: 5px;
+    width: 360px;
+}
+
+.fm-news-btn:hover {
+    background-color: rgba(156, 246, 200, 0.10);
+}
+
+.fm-news-time {
+    color: #9cf6c8;
+    font-size: 11px;
+    font-weight: 600;
+    width: 44px;
+}
+
+.fm-news-title {
+    color: #e6f4ea;
+    font-size: 11.5px;
+    width: 300px;
+}
+
+.fm-muted-note {
+    color: #9cb8aa;
+    font-size: 11px;
+    font-style: italic;
+}
+
+/* Docker Widget */
+.fm-docker-dot-on {
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    background-color: #9cf6c8;
+}
+
+.fm-docker-dot-off {
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    background-color: rgba(248, 113, 113, 0.75);
+}
+
+.fm-docker-name {
+    color: #e6f4ea;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.fm-docker-status {
+    color: #9cb8aa;
+    font-size: 10px;
+}
+
+/* Live Notification Feed on Desktop */
+.fm-live-notif {
+    background-color: rgba(12, 22, 18, 0.88);
+    border: 1px solid rgba(156, 246, 200, 0.24);
+    border-radius: 12px;
+    padding: 8px 12px;
+    spacing: 8px;
+}
+
+.fm-notif-app {
+    color: #9cf6c8;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* Bottom-Center AI Chat Widget */
+.fm-ai-box {
+    background-color: rgba(8, 15, 13, 0.84);
+    border: 1px solid rgba(156, 246, 200, 0.24);
+    border-radius: 16px;
+    padding: 12px 16px;
+    spacing: 8px;
+}
+
+.fm-ai-scroll {
+    max-height: 115px;
+    height: 115px;
+}
+
+.fm-ai-msg-user {
+    background-color: rgba(156, 246, 200, 0.14);
+    border-radius: 10px;
+    padding: 5px 9px;
+    color: #9cf6c8;
+    font-size: 11.5px;
+}
+
+.fm-ai-msg-bot {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 5px 9px;
+    color: #e6f4ea;
+    font-size: 11.5px;
+}
+
+.fm-ai-reply {
+    color: #9cb8aa;
+    font-size: 11px;
+    font-style: italic;
+}
+
+.fm-ai-entry {
+    background-color: rgba(6, 12, 10, 0.75);
+    border: 1px solid rgba(156, 246, 200, 0.25);
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 12px;
+    padding: 6px 10px;
+}
+
+.fm-ai-mic-active {
+    background-color: rgba(248, 113, 113, 0.28);
+    border: 1px solid #f87171;
+    color: #fecaca;
+    padding: 6px 8px;
+    border-radius: 10px;
+}
+
+/* Top-Right Notification Toast Styling */
+.notification-banner {
+    background-color: rgba(12, 22, 18, 0.92) !important;
+    border: 1px solid rgba(156, 246, 200, 0.28) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+    color: #e6f4ea !important;
+}
+
+.notification-banner .message-title {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+.notification-banner .message-body {
+    color: #b7d7c8 !important;
+}
