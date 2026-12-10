@@ -30,10 +30,19 @@ import cairo
 
 
 # ----------------------------------------------------------------------------- palette
-BODY  = "#d97756"   # flat terracotta orange
-EYE   = "#2a1f1c"   # dark eyes (the whole face)
-RIM   = "#cfe3d6"   # chat rim line
-OUTLINE_NONE = None
+BODY       = "#d97756"   # terracotta base
+BODY_HI    = "#ec9677"   # sunlit top highlight
+BODY_BELLY = "#e68a6a"   # warm front/belly
+BODY_SH    = "#b5593b"   # shadow / back limbs
+BODY_OUT   = "#7d3924"   # subtle crease
+CHEEK      = "#f49f86"   # rosy blush
+EYE        = "#241916"   # deep dark eyes & mouth
+EYE_SHINE  = "#fff7f2"   # crisp eye catchlight
+TONGUE     = "#f26d7d"   # happy mouth accent
+LEAF       = "#7ad18a"   # forest-mint sprout
+LEAF_HI    = "#b5f0c0"   # sprout highlight
+LEAF_STEM  = "#4d9b5c"   # sprout stem
+RIM        = "#cfe3d6"   # chat rim line
 
 DRAG_THRESHOLD = 6          # px before a press becomes a drag
 IDLE_SLEEP_SEC = 25
@@ -45,31 +54,33 @@ STATE_PATH = Path.home() / ".config" / "forest-mint" / "moss.json"
 
 # ----------------------------------------------------------------------------- pixel grid
 SCALE = 2                 # 1 grid cell = 2 px -> crisp nearest-neighbor edges
-GW, GH = 24, 16           # grid size (24 x 16 cells = 48 x 32 px)
+GW, GH = 32, 24           # grid size (32 x 24 cells = 64 x 48 px)
 SPRITE_W = GW * SCALE
 SPRITE_H = GH * SCALE
 
 
-def cell(cr, ox, oy, gx, gy, gw, gh, color):
+def cell(cr, ox, oy, gx, gy, gw, gh, color, alpha=1.0):
     """Draw a crisp, grid-aligned filled rectangle (nearest-neighbor friendly)."""
     x = ox + gx * SCALE
     y = oy + gy * SCALE
     w = gw * SCALE
     h = gh * SCALE
     cr.rectangle(x, y, w, h)
-    cr.set_source_rgb(
+    cr.set_source_rgba(
         int(color[1:3], 16) / 255.0,
         int(color[3:5], 16) / 255.0,
         int(color[5:7], 16) / 255.0,
+        alpha,
     )
     cr.fill()
 
 
-def line(cr, ox, oy, x1, y1, x2, y2, color, width=1):
-    cr.set_source_rgb(
+def line(cr, ox, oy, x1, y1, x2, y2, color, width=1, alpha=1.0):
+    cr.set_source_rgba(
         int(color[1:3], 16) / 255.0,
         int(color[3:5], 16) / 255.0,
         int(color[5:7], 16) / 255.0,
+        alpha,
     )
     cr.set_line_width(width * SCALE)
     cr.move_to(ox + x1 * SCALE, oy + y1 * SCALE)
@@ -89,17 +100,28 @@ class Creature:
         self.dragging = False
         self.drag_vx = 0.0
         self.sleeping = False
+        self.force_sleep = False
 
         # animation state (grid cells / px)
-        self.body_h = 8                # body height in cells (8 normal, 7 squashed)
-        self.body_y = 0                # body vertical offset (cells)
+        self.body_h = 10.0             # body height in cells (10 normal, 8.5 squashed)
+        self.body_y = 0.0              # body vertical offset (cells)
         self.hop_y = 0.0               # vertical hop offset (px)
-        self.arm_y = 0                 # arm vertical offset (cells)
+        self.bob_y = 0.0               # idle / walk / run / dance vertical bob (px)
+        self.sway_x = 0.0              # horizontal sway (px)
+        self.lean_x = 0.0              # horizontal lean during run/walk (cells)
+        self.sprout_tilt = 0.0         # sprout physics tilt (cells)
+        self.arm_l_y = 0.0             # left arm vertical offset (cells)
+        self.arm_r_y = 0.0             # right arm vertical offset (cells)
+        self.arm_l_x = 0.0             # left arm horizontal offset (cells)
+        self.arm_r_x = 0.0             # right arm horizontal offset (cells)
         self.foot_lift_l = 0.0         # left foot pair lift (cells)
         self.foot_lift_r = 0.0         # right foot pair lift (cells)
-        self.eye_shift = (0, 0)        # current eye shift (grid cells)
-        self.eye_target = (0, 0)       # target eye shift (grid cells)
-        self.eye_state = "open"        # open / closed / lines
+        self.foot_dx_l = 0.0           # left foot horizontal stride (cells)
+        self.foot_dx_r = 0.0           # right foot horizontal stride (cells)
+        self.eye_shift = (0.0, 0.0)    # current eye shift (grid cells)
+        self.eye_target = (0.0, 0.0)   # target eye shift (grid cells)
+        self.eye_state = "open"        # open / closed / lines / happy
+        self.facing = 1
         self.blink_until = 0.0
 
         # timers
@@ -115,50 +137,48 @@ class Creature:
     def set_mood(self, mood, duration=None):
         self.sleeping = False
         now = time.monotonic()
-        # Default lifetimes for timed moods (0 = driven by another flag/timer).
         default_for = {
-            "pet": 1.2, "land": 0.7, "cheer": 0.5, "fail": 0.7,
-            "berry": 2.0, "wake": 0.75, "thinking": 0.0,
+            "pet": 1.2, "land": 0.7, "cheer": 0.8, "fail": 0.9,
+            "berry": 2.4, "wake": 0.9, "thinking": 10.0,
+            "dance": 6.0, "roam": 5.0, "run": 4.0,
             "approach": 0.0, "carry": 0.0, "sleep": 0.0, "calm": 0.0,
         }
         self.mood_until = now + (duration if duration is not None else default_for.get(mood, 0))
         self.last = now
         if mood == "calm":
-            self._target(body_h=8, body_y=0, arm_y=0, eye_target=(0, 0),
-                         eye_state="open")
-        elif mood == "approach":
-            self._target(body_h=8, body_y=0, arm_y=0, eye_state="open")
+            self._target(body_h=10, body_y=0, eye_target=(0, 0), eye_state="open")
+        elif mood in ("approach", "roam", "run"):
+            self._target(body_h=10, body_y=0, eye_state="open")
+        elif mood == "dance":
+            self._target(body_h=10, body_y=0, eye_state="happy")
         elif mood == "pet":
-            self._target(body_h=7, body_y=1, arm_y=0, eye_state="closed")
-            self.blink_until = now + 0.18
+            self._target(body_h=8.5, body_y=1.5, eye_state="happy")
             self.hop_until = now + 0.5
         elif mood == "carry":
-            self._target(body_h=8, body_y=-1, arm_y=0)
-            self.foot_lift_l = 0.0
-            self.foot_lift_r = 0.0
+            self._target(body_h=10, body_y=-1, eye_state="open")
         elif mood == "land":
-            self._target(body_h=7, body_y=1, arm_y=0)
-            self.foot_lift_l = 0.0
-            self.foot_lift_r = 0.0
+            self._target(body_h=8.5, body_y=1.5, eye_state="open")
             self.land_until = now + 0.7
         elif mood == "thinking":
-            self._target(body_h=8, body_y=0, arm_y=0)
+            self._target(body_h=10, body_y=0, eye_state="open")
         elif mood == "cheer":
-            self._target(body_h=8, body_y=0, arm_y=-2)
-            self.cheer_until = now + 0.5
+            self._target(body_h=10, body_y=0, eye_state="happy")
+            self.cheer_until = now + 0.8
+            self.hop_until = now + 0.5
         elif mood == "fail":
-            self._target(body_h=8, body_y=0, arm_y=0)
+            self._target(body_h=10, body_y=0, eye_state="open")
             self.glance_until = now + 0.7
             self.eye_target = (1, 0)
         elif mood == "berry":
-            self._target(body_h=8, body_y=0, arm_y=1)
+            self._target(body_h=10, body_y=0, eye_state="happy")
         elif mood == "sleep":
-            self._target(body_h=8, body_y=0, arm_y=0, eye_state="lines")
+            self._target(body_h=10, body_y=0, eye_state="lines")
             self.sleeping = True
         elif mood == "wake":
-            self._target(body_h=8, body_y=0, arm_y=0, eye_state="open")
+            self._target(body_h=10, body_y=0, eye_state="open")
             self.woke_at = now
             self.sleeping = False
+            self.force_sleep = False
         self.mood = mood
 
     def _target(self, **kw):
@@ -205,164 +225,364 @@ class Creature:
 
         # helper to ease a value
         def ease(cur, target, rate):
-            if cur == target:
+            if abs(cur - target) < 0.005:
                 return target
             return cur + (target - cur) * rate
 
         # body squash / height ease
-        target_h = 8
-        target_by = 0
+        target_h = 10.0
+        target_by = 0.0
         if active == "pet":
-            target_h = 7; target_by = 1
+            target_h = 8.5; target_by = 1.5
         elif active == "land" and now < self.land_until:
-            target_h = 7; target_by = 1
-        elif active == "land":
-            target_h = 8; target_by = 0
+            target_h = 8.5; target_by = 1.5
+        elif active == "dance":
+            beat = abs(math.sin(now * 6.5))
+            target_h = 8.8 if beat > 0.65 else 10.2
+            target_by = 1.2 if beat > 0.65 else -0.2
+        elif active == "run":
+            target_h = 9.4; target_by = 0.6
         self.body_h = ease(self.body_h, target_h, fast)
         self.body_y = ease(self.body_y, target_by, fast)
 
-        # arm ease
-        target_ay = 0
-        if active == "cheer" and now < self.cheer_until:
-            target_ay = -2
-        elif active == "cheer":
-            target_ay = 0
-        elif active == "berry":
-            target_ay = 1
-        self.arm_y = ease(self.arm_y, target_ay, fast)
+        # hop (pet / cheer)
+        if now < self.hop_until:
+            w = 1.0 - (self.hop_until - now) / 0.5
+            self.hop_y = -15.0 * math.sin(w * math.pi)
+        else:
+            self.hop_y = ease(self.hop_y, 0.0, fast)
 
-        # eye tracking for approach
+        if active == "land" and now < self.land_until:
+            w = 1.0 - (self.land_until - now) / 0.7
+            self.body_y = 1.5 + 1.0 * (1.0 - w)
+
+        # gait, arms, sway, bob, lean, sprout physics
+        target_bob = 0.0
+        target_sway = 0.0
+        target_lean = 0.0
+        target_sprout = 0.0
+        t_arm_ly = 0.0; t_arm_ry = 0.0; t_arm_lx = 0.0; t_arm_rx = 0.0
+        t_foot_l = 0.0; t_foot_r = 0.0; t_foot_dxl = 0.0; t_foot_dxr = 0.0
+
+        if active == "roam":
+            s = math.sin(now * 9.0)
+            t_foot_l = 2.2 * max(0.0, s)
+            t_foot_r = 2.2 * max(0.0, -s)
+            t_foot_dxl = 1.6 * s
+            t_foot_dxr = -1.6 * s
+            t_arm_ly = -1.8 * s
+            t_arm_ry = 1.8 * s
+            t_arm_lx = 0.8 * s
+            t_arm_rx = -0.8 * s
+            target_bob = -abs(s) * 3.0
+            target_lean = self.facing * 0.6
+            target_sprout = -self.facing * 0.8 + s * 0.5
+        elif active == "run":
+            s = math.sin(now * 14.5)
+            t_foot_l = 2.8 * max(0.0, s)
+            t_foot_r = 2.8 * max(0.0, -s)
+            t_foot_dxl = 2.4 * s
+            t_foot_dxr = -2.4 * s
+            t_arm_ly = -2.6 * s
+            t_arm_ry = 2.6 * s
+            t_arm_lx = 1.4 * s
+            t_arm_rx = -1.4 * s
+            target_bob = -abs(s) * 5.0
+            target_lean = self.facing * 1.3
+            target_sprout = -self.facing * 1.6 + s * 0.8
+        elif active == "dance":
+            s = math.sin(now * 6.5)
+            c = math.cos(now * 6.5)
+            target_bob = -abs(s) * 5.5
+            target_sway = math.sin(now * 3.25) * 4.0
+            t_arm_ly = -2.6 + s * 2.8
+            t_arm_ry = -2.6 - s * 2.8
+            t_arm_lx = c * 1.0
+            t_arm_rx = -c * 1.0
+            t_foot_l = 2.3 * max(0.0, s)
+            t_foot_r = 2.3 * max(0.0, -s)
+            t_foot_dxl = 1.2 * s
+            t_foot_dxr = -1.2 * s
+            target_sprout = math.sin(now * 6.5) * 1.4
+            self.eye_state = "happy"
+        elif active == "wake":
+            w = math.sin(now * 14.0)
+            t_arm_ry = -3.2 + w * 0.8
+            t_arm_rx = w * 1.2
+            t_arm_ly = 0.2
+            target_bob = -1.5
+            target_sprout = w * 0.9
+        elif active == "cheer" and now < self.cheer_until:
+            t_arm_ly = -3.2; t_arm_ry = -3.2
+            target_sprout = math.sin(now * 12.0) * 1.0
+            self.eye_state = "happy"
+        elif active == "pet":
+            w = math.sin(now * 16.0)
+            t_arm_ly = -2.0 + w * 1.1; t_arm_ry = -2.0 - w * 1.1
+            t_foot_l = 1.0 * max(0.0, w); t_foot_r = 1.0 * max(0.0, -w)
+            target_sprout = w * 1.0
+            self.eye_state = "happy"
+        elif active == "berry":
+            chew = math.sin(now * 10.0)
+            t_arm_ly = 0.4 + chew * 0.3; t_arm_ry = 0.4 + chew * 0.3
+            t_arm_lx = 2.2; t_arm_rx = -2.2
+            target_bob = abs(chew) * 1.2
+            target_sprout = chew * 0.5
+            self.eye_state = "happy"
+        elif active == "carry":
+            phase = now * 13.0
+            t_foot_l = 2.6 * max(0.0, math.sin(phase))
+            t_foot_r = 2.6 * max(0.0, math.sin(phase + math.pi))
+            t_foot_dxl = 1.0 * math.sin(phase)
+            t_foot_dxr = -1.0 * math.sin(phase)
+            t_arm_ly = -2.4 + math.sin(phase) * 1.5
+            t_arm_ry = -2.4 - math.sin(phase) * 1.5
+            target_sprout = math.sin(phase) * 1.2
+        elif active == "thinking":
+            t_foot_r = 1.5 * max(0.0, math.sin(now * 3.5))
+            t_arm_ly = -0.6; t_arm_ry = 1.2
+            target_sprout = math.sin(now * 2.0) * 0.4
+        elif active == "sleep":
+            target_bob = math.sin(now * 1.4) * 1.2
+            t_arm_ly = 0.8; t_arm_ry = 0.8
+            target_sprout = math.sin(now * 1.4) * 0.3
+            self.eye_state = "lines"
+        elif active == "calm":
+            target_bob = math.sin(now * 2.0) * 1.0
+            target_sprout = math.sin(now * 1.8) * 0.4
+
+        self.bob_y = ease(self.bob_y, target_bob, fast)
+        self.sway_x = ease(self.sway_x, target_sway, fast)
+        self.lean_x = ease(self.lean_x, target_lean, fast)
+        self.sprout_tilt = ease(self.sprout_tilt, target_sprout, 0.28)
+        self.arm_l_y = ease(self.arm_l_y, t_arm_ly, 0.34)
+        self.arm_r_y = ease(self.arm_r_y, t_arm_ry, 0.34)
+        self.arm_l_x = ease(self.arm_l_x, t_arm_lx, 0.34)
+        self.arm_r_x = ease(self.arm_r_x, t_arm_rx, 0.34)
+        self.foot_lift_l = ease(self.foot_lift_l, t_foot_l, 0.4)
+        self.foot_lift_r = ease(self.foot_lift_r, t_foot_r, 0.4)
+        self.foot_dx_l = ease(self.foot_dx_l, t_foot_dxl, 0.4)
+        self.foot_dx_r = ease(self.foot_dx_r, t_foot_dxr, 0.4)
+
+        # eye tracking
         if active == "approach":
             px, py = self.pointer
-            sx = max(-1, min(1, int(round(px / 26.0))))
-            sy = max(-1, min(1, int(round((py + 6) / 26.0))))
+            sx = max(-1.2, min(1.2, px / 24.0))
+            sy = max(-1.0, min(1.0, (py + 6) / 24.0))
             self.eye_target = (sx, sy)
-            # hold gaze briefly, then return
-            if now > getattr(self, "gaze_until", 0):
-                self.gaze_until = now + 0.6
-            if now > self.gaze_until:
-                self.eye_target = (0, 0)
+        elif active in ("roam", "run"):
+            self.eye_target = (self.facing * 1.0, 0.0)
+        elif active == "fail" and now <= self.glance_until:
+            self.eye_target = (1.2, 0.0)
         else:
-            self.eye_target = (0, 0)
+            self.eye_target = (0.0, 0.0)
         self.eye_shift = (
             ease(self.eye_shift[0], self.eye_target[0], fast),
             ease(self.eye_shift[1], self.eye_target[1], fast),
         )
 
-        # hop (pet click)
-        if now < self.hop_until:
-            w = 1.0 - (self.hop_until - now) / 0.5
-            self.hop_y = -10.0 * math.sin(w * math.pi)
-        else:
-            self.hop_y = ease(self.hop_y, 0.0, fast)
-
-        # land compress then straighten
-        if active == "land" and now < self.land_until:
-            w = 1.0 - (self.land_until - now) / 0.7
-            self.body_y = 1.0 + 1.0 * w  # compress on contact then settle
-            self.hop_y = ease(self.hop_y, 0.0, fast)
-        elif active == "land":
-            self.body_y = ease(self.body_y, 0.0, fast)
-
-        # carry: feet paddle alternating pairs
-        if active == "carry":
-            phase = (now - self.mood_until) * 6.0
-            self.foot_lift_l = 0.0
-            self.foot_lift_r = 0.0
-            # paddle only while actively being dragged (set by caller via drag_vx)
-            if abs(self.drag_vx) > 0.5:
-                self.foot_lift_l = 0.5 * max(0.0, math.sin(phase))
-                self.foot_lift_r = 0.5 * max(0.0, math.sin(phase + math.pi))
-        else:
-            self.foot_lift_l = ease(self.foot_lift_l, 0.0, fast)
-            self.foot_lift_r = ease(self.foot_lift_r, 0.0, fast)
-
-        # thinking: tap one foot slowly
-        if active == "thinking":
-            self.foot_lift_l = 0.0
-            self.foot_lift_r = 0.35 * max(0.0, math.sin(now * 2.5))
-        elif active not in ("carry", "thinking"):
-            pass
-
-        # fail: glance sideways (already set eye_target), then back
-        if active == "fail" and now > self.glance_until:
-            self.eye_target = (0, 0)
-
-        # idle: occasionally blink or lift one foot
-        if active == "calm" and not self.reduced:
-            if self.blink_until <= now and (int(now * 2.5) % 120) == 0:
-                self.blink_until = now + 0.15
-            if self.foot_next <= now and self.lift_foot is None:
-                import random as _r
-                if _r.random() < 0.35:
-                    self.lift_foot = _r.choice(["l", "r"])
-                    self.foot_next = now + 0.5
-                else:
-                    self.foot_next = now + 2.0
-            if self.lift_foot:
-                if self.lift_foot == "l":
-                    self.foot_lift_l = ease(self.foot_lift_l, 0.5, fast)
-                else:
-                    self.foot_lift_r = ease(self.foot_lift_r, 0.5, fast)
-                if (self.foot_lift_l if self.lift_foot == "l" else self.foot_lift_r) > 0.48:
-                    self.lift_foot = None
-        else:
-            self.blink_until = 0.0
-
         # blink
-        if not self.reduced and active not in ("sleep", "pet"):
+        if not self.reduced and active not in ("sleep", "pet", "dance", "cheer", "berry"):
             if self.blink_until <= now and (int(now * 3.0) % 140) == 0:
-                self.blink_until = now + 0.15
-        if self.blink_until > 0 and now > self.blink_until:
+                self.blink_until = now + 0.16
+        elif active != "pet":
             self.blink_until = 0.0
-            if active not in ("sleep", "pet"):
+        if self.blink_until > 0 and now <= self.blink_until and active != "pet":
+            self.eye_state = "closed"
+        elif self.blink_until > 0 and now > self.blink_until:
+            self.blink_until = 0.0
+            if active not in ("sleep", "pet", "dance", "cheer", "berry"):
                 self.eye_state = "open"
-        if self.eye_state == "closed" and now > self.blink_until:
-            self.eye_state = "open"
 
-        # wake sequence
-        if active == "wake":
-            elapsed = now - self.woke_at
-            if elapsed >= 0.75:
-                self.set_mood("calm")
+        if active == "wake" and (now - self.woke_at) >= 0.9:
+            self.set_mood("calm")
 
-        # reduced motion: still expressive poses, no loops
         if self.reduced:
-            self.hop_y = 0.0
-            self.foot_lift_l = 0.0
-            self.foot_lift_r = 0.0
-            self.body_h = 8
-            self.body_y = 0
+            self.hop_y = 0.0; self.bob_y = 0.0; self.sway_x = 0.0; self.lean_x = 0.0
+            self.sprout_tilt = 0.0
+            self.foot_lift_l = 0.0; self.foot_lift_r = 0.0
+            self.foot_dx_l = 0.0; self.foot_dx_r = 0.0
+            self.arm_l_y = 0.0; self.arm_r_y = 0.0
+            self.arm_l_x = 0.0; self.arm_r_x = 0.0
+            self.body_h = 10.0; self.body_y = 0.0
 
     # ------------------------------------------------------------------ drawing
     def draw(self, cr, ox, oy):
-        """Draw the pixel sprite at window origin (ox, oy) in px."""
-        s = SCALE
-        # feet (behind / below body)
-        self._foot(cr, ox, oy, 7,  self.foot_lift_l)
-        self._foot(cr, ox, oy, 9,  self.foot_lift_l)
-        self._foot(cr, ox, oy, 14, self.foot_lift_r)
-        self._foot(cr, ox, oy, 16, self.foot_lift_r)
-        # body
-        cell(cr, ox, oy, 6, 4 + round(self.body_y), 12, int(self.body_h), BODY)
-        # arms
-        ay = 7 + self.arm_y
-        cell(cr, ox, oy, 0, ay, 4, 3, BODY)
-        cell(cr, ox, oy, 20, ay, 4, 3, BODY)
-        # eyes (on top of body)
-        ex, ey = self.eye_shift
-        if self.sleeping or self.eye_state == "lines":
-            # two short horizontal lines
-            line(cr, ox, oy, 8 + ex, 6 + ey, 9 + ex, 6 + ey, EYE, width=1)
-            line(cr, ox, oy, 14 + ex, 6 + ey, 15 + ex, 6 + ey, EYE, width=1)
-        elif self.eye_state == "closed":
-            pass  # blink: eyes hidden briefly
-        else:
-            cell(cr, ox, oy, 8 + ex, 6 + ey, 1, 2, EYE)
-            cell(cr, ox, oy, 14 + ex, 6 + ey, 1, 2, EYE)
+        """Draw high-detail 32x24 pixel Moss sprite at (ox, oy) in px."""
+        now = time.monotonic()
 
-    def _foot(self, cr, ox, oy, gx, lift):
-        cell(cr, ox, oy, gx, 12 - round(lift), 1, 2, BODY)
+        # Ground contact shadow (stays on ground plane, shrinks with hop)
+        if self.mood != "carry":
+            lift_px = max(0.0, -(self.hop_y + self.bob_y))
+            sh_scale = max(0.45, 1.0 - lift_px / 28.0)
+            sh_w = 16.0 * sh_scale
+            sh_x = ox + (16.0 - sh_w / 2.0) * SCALE + self.sway_x
+            sh_y = oy + 21.5 * SCALE
+            cr.save()
+            cr.translate(sh_x + sh_w * SCALE / 2.0, sh_y)
+            cr.scale(sh_w * SCALE / 2.0, 2.2)
+            cr.arc(0, 0, 1.0, 0, math.pi * 2)
+            cr.set_source_rgba(0.05, 0.08, 0.06, 0.28 * sh_scale)
+            cr.fill()
+            cr.restore()
+
+        ox = round(ox + self.sway_x)
+        oy = round(oy + self.hop_y + self.bob_y)
+        by = self.body_y
+        bh = self.body_h
+        lx = self.lean_x
+
+        # Back legs (darker shadow tone for 3D depth)
+        self._foot(cr, ox, oy, 11.5 - self.foot_dx_l * 0.6, self.foot_lift_l, BODY_SH)
+        self._foot(cr, ox, oy, 18.5 + self.foot_dx_r * 0.6, self.foot_lift_r, BODY_SH)
+
+        # Rounded pixel body with multi-tone shading (16w x 10h)
+        bx0 = 8.0 + lx
+        by0 = 8.0 + by
+        cell(cr, ox, oy, bx0 + 1, by0, 14, bh, BODY)
+        cell(cr, ox, oy, bx0, by0 + 1, 16, max(1.0, bh - 2.0), BODY)
+        # Top-left sunlit highlight
+        cell(cr, ox, oy, bx0 + 2, by0, 10, 1.2, BODY_HI)
+        cell(cr, ox, oy, bx0 + 1, by0 + 1, 3, 2, BODY_HI)
+        # Warm belly glow
+        cell(cr, ox, oy, bx0 + 3, by0 + 2.5, 10, max(1.0, bh - 4.5), BODY_BELLY)
+        # Bottom shadow rim
+        cell(cr, ox, oy, bx0 + 1, by0 + bh - 1.3, 14, 1.3, BODY_SH)
+
+        # Front legs (bright terracotta + tiny foot pad)
+        self._foot(cr, ox, oy, 9.2 + self.foot_dx_l, self.foot_lift_l, BODY)
+        self._foot(cr, ox, oy, 20.8 + self.foot_dx_r, self.foot_lift_r, BODY)
+
+        # Little mint sprout on top of head (with physics tilt)
+        st = self.sprout_tilt
+        sx = bx0 + 7.5 + st * 0.4
+        sy = by0
+        cell(cr, ox, oy, sx, sy - 2.2, 1.1, 2.4, LEAF_STEM)
+        cell(cr, ox, oy, sx - 2.2 + st, sy - 3.6, 2.5, 1.6, LEAF)
+        cell(cr, ox, oy, sx + 0.8 + st, sy - 3.8, 2.6, 1.6, LEAF)
+        cell(cr, ox, oy, sx + 1.2 + st, sy - 3.8, 1.4, 0.8, LEAF_HI)
+
+        # Articulated left & right arms + cute paws
+        aly = 11.5 + self.arm_l_y + by * 0.5
+        ary = 11.5 + self.arm_r_y + by * 0.5
+        alx = bx0 - 3.8 + self.arm_l_x
+        arx = bx0 + 15.8 + self.arm_r_x
+        # Left arm + paw
+        cell(cr, ox, oy, alx + 1.0, aly, 3.2, 2.6, BODY)
+        cell(cr, ox, oy, alx, aly + 0.4, 1.8, 2.2, BODY_HI)
+        cell(cr, ox, oy, alx + 1.0, aly + 1.8, 2.8, 0.8, BODY_SH)
+        # Right arm + paw
+        cell(cr, ox, oy, arx, ary, 3.2, 2.6, BODY)
+        cell(cr, ox, oy, arx + 2.2, ary + 0.4, 1.8, 2.2, BODY_HI)
+        cell(cr, ox, oy, arx + 0.2, ary + 1.8, 2.8, 0.8, BODY_SH)
+
+        # Face coordinates
+        ex = bx0 + 8.0 + self.eye_shift[0]
+        ey = by0 + 3.2 + self.eye_shift[1]
+
+        # Rosy cheeks
+        if self.mood not in ("fail", "carry"):
+            cell(cr, ox, oy, ex - 5.4, ey + 2.4, 2.2, 1.2, CHEEK, 0.9)
+            cell(cr, ox, oy, ex + 3.2, ey + 2.4, 2.2, 1.2, CHEEK, 0.9)
+
+        # Expressive eyes
+        if self.sleeping or self.eye_state == "lines":
+            line(cr, ox, oy, ex - 4.4, ey + 0.8, ex - 2.0, ey + 0.8, EYE, width=1.0)
+            line(cr, ox, oy, ex + 2.0, ey + 0.8, ex + 4.4, ey + 0.8, EYE, width=1.0)
+        elif self.eye_state == "happy":
+            for side in (-3.6, 2.4):
+                cell(cr, ox, oy, ex + side - 0.6, ey + 0.7, 0.9, 0.9, EYE)
+                cell(cr, ox, oy, ex + side + 0.2, ey, 1.0, 0.9, EYE)
+                cell(cr, ox, oy, ex + side + 1.1, ey + 0.7, 0.9, 0.9, EYE)
+        elif self.eye_state == "closed":
+            line(cr, ox, oy, ex - 4.2, ey + 1.0, ex - 2.2, ey + 1.0, EYE, width=0.8)
+            line(cr, ox, oy, ex + 2.2, ey + 1.0, ex + 4.2, ey + 1.0, EYE, width=0.8)
+        else:
+            for side in (-3.6, 2.2):
+                cell(cr, ox, oy, ex + side, ey - 0.3, 1.8, 2.6, EYE)
+                cell(cr, ox, oy, ex + side + 0.2, ey - 0.1, 0.7, 0.7, EYE_SHINE)
+
+        # Expressive mouth / smile
+        if self.sleeping or self.mood == "sleep":
+            cell(cr, ox, oy, ex - 0.5, ey + 2.8, 1.2, 1.2, EYE)
+        elif self.mood == "carry":
+            cell(cr, ox, oy, ex - 0.7, ey + 2.5, 1.5, 1.8, EYE)
+            cell(cr, ox, oy, ex - 0.3, ey + 2.9, 0.7, 0.9, TONGUE)
+        elif self.mood in ("pet", "cheer", "dance", "berry", "wake"):
+            cell(cr, ox, oy, ex - 1.8, ey + 2.2, 0.9, 0.9, EYE)
+            cell(cr, ox, oy, ex - 1.0, ey + 2.8, 2.2, 1.2, EYE)
+            cell(cr, ox, oy, ex + 1.1, ey + 2.2, 0.9, 0.9, EYE)
+            cell(cr, ox, oy, ex - 0.5, ey + 3.2, 1.2, 0.8, TONGUE)
+        else:
+            cell(cr, ox, oy, ex - 1.5, ey + 2.4, 0.8, 0.8, EYE)
+            cell(cr, ox, oy, ex - 0.7, ey + 2.9, 1.6, 0.8, EYE)
+            cell(cr, ox, oy, ex + 0.9, ey + 2.4, 0.8, 0.8, EYE)
+
+        # Berry prop
+        if self.mood == "berry":
+            cell(cr, ox, oy, ex - 1.6, by0 + 6.4, 3.2, 2.8, "#e04f5f")
+            cell(cr, ox, oy, ex - 1.0, by0 + 6.8, 0.9, 0.9, "#ff9aa6")
+            cell(cr, ox, oy, ex - 0.6, by0 + 5.5, 1.8, 1.0, LEAF)
+
+        # Running dust puffs
+        if self.mood == "run" and not self.reduced:
+            dp = (now * 3.0) % 1.0
+            dx = bx0 + (2.0 if self.facing > 0 else 14.0) - self.facing * dp * 6.0
+            dy = 18.5 - dp * 2.5
+            da = (1.0 - dp) * 0.7
+            cell(cr, ox, oy, dx, dy, 2.2, 1.6, "#e8ece9", da)
+            cell(cr, ox, oy, dx - self.facing * 2.2, dy + 0.6, 1.4, 1.2, "#e8ece9", da * 0.7)
+
+        # Floating heart when petted
+        if self.mood == "pet" and not self.reduced:
+            p = max(0.0, 1.0 - (self.mood_until - now) / 1.2)
+            hy = by0 - 4.0 - p * 6.0
+            ha = max(0.0, 1.0 - p * 0.8)
+            cell(cr, ox, oy, ex - 1.8, hy, 1.4, 1.4, TONGUE, ha)
+            cell(cr, ox, oy, ex + 0.6, hy, 1.4, 1.4, TONGUE, ha)
+            cell(cr, ox, oy, ex - 0.6, hy + 1.0, 1.4, 1.4, TONGUE, ha)
+
+        # Floating music notes when dancing
+        if self.mood == "dance" and not self.reduced:
+            p1 = (now * 0.9) % 1.0
+            p2 = ((now * 0.9) + 0.5) % 1.0
+            for phase, nx in ((p1, bx0 - 1.5), (p2, bx0 + 15.5)):
+                ny = by0 - 2.0 - phase * 9.0
+                na = math.sin(phase * math.pi)
+                cell(cr, ox, oy, nx, ny, 1.1, 3.2, "#a8e6cf", na)
+                cell(cr, ox, oy, nx + 1.0, ny, 1.8, 1.0, "#a8e6cf", na)
+                cell(cr, ox, oy, nx - 0.9, ny + 2.2, 1.9, 1.4, "#a8e6cf", na)
+
+        # Multi-layered sleep bubble + floating Zzz
+        if self.sleeping or self.mood == "sleep":
+            cycle = (now * 0.55) % 1.0
+            radius = (1.7 + math.sin(cycle * math.pi) * 2.5) * SCALE
+            bx = ox + (ex + 1.2) * SCALE + radius * 0.65
+            by_px = oy + (ey + 3.2) * SCALE
+            cr.arc(bx, by_px, radius, 0, math.pi * 2)
+            cr.set_source_rgba(0.81, 0.91, 0.86, 0.66)
+            cr.fill_preserve()
+            cr.set_source_rgba(1, 1, 1, 0.88)
+            cr.set_line_width(1.5)
+            cr.stroke()
+            cr.arc(bx - radius * 0.35, by_px - radius * 0.35, max(1.5, radius * 0.22), 0, math.pi * 2)
+            cr.set_source_rgba(1, 1, 1, 0.92)
+            cr.fill()
+            if not self.reduced:
+                for z_off, z_scale in ((0.0, 1.0), (0.45, 0.75)):
+                    zp = (now * 0.45 + z_off) % 1.0
+                    zx = bx0 + 14.5 + math.sin(zp * math.pi * 2) * 1.2 + z_off * 2.0
+                    zy = by0 - 2.0 - zp * 10.0
+                    za = math.sin(zp * math.pi) * 0.95
+                    zw = 2.8 * z_scale
+                    cell(cr, ox, oy, zx, zy, zw, 0.8, RIM, za)
+                    line(cr, ox, oy, zx + zw - 0.3, zy + 0.6, zx + 0.3, zy + zw - 0.3, RIM, width=0.8, alpha=za)
+                    cell(cr, ox, oy, zx, zy + zw - 0.3, zw, 0.8, RIM, za)
+
+    def _foot(self, cr, ox, oy, gx, lift, color=BODY):
+        fy = 18.0 - lift
+        cell(cr, ox, oy, gx, fy, 1.8, 2.8, color)
+        cell(cr, ox, oy, gx - 0.2, fy + 2.0, 2.2, 0.9, BODY_SH)
 
 
 # ----------------------------------------------------------------------------- window
@@ -565,19 +785,16 @@ def render_preview(frames, outdir):
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 170, 105)
     cr = cairo.Context(surface)
     creature = Creature(reduced=False)
-    moods = ["calm", "approach", "pet", "carry", "land", "thinking",
-             "cheer", "fail", "sleep", "wake"]
-    n = frames
-    step = max(1, len(moods) // n)
-    for i in range(n):
-        m = moods[min(i * step, len(moods) - 1)]
+    moods = ["calm", "roam", "run", "dance", "pet", "berry", "wake", "sleep"]
+    n = max(frames, len(moods))
+    for i, m in enumerate(moods[:n]):
         creature.set_mood(m)
         for _ in range(8):
             creature.update(TICK_MS / 1000.0)
         cr.set_operator(cairo.OPERATOR_CLEAR)
         cr.paint()
         cr.set_operator(cairo.OPERATOR_OVER)
-        creature.draw(cr, 85, 36)
+        creature.draw(cr, 53, 38)
         path = Path(outdir) / f"{i:02d}_{m}.png"
         surface.write_to_png(str(path))
         print("wrote", path)

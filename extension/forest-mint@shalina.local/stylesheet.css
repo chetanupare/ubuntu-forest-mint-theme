@@ -625,3 +625,15 @@
 .notification-banner .message-body {
     color: #b7d7c8 !important;
 }
+
+.fm-rail-bat-lbl {
+    color: #cde7da;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-align: center;
+    margin-top: 1px;
+}
+
+.fm-rail-bat-lbl.fm-bat-charging {
+    color: #7ad18a;
+}

@@ -185,6 +185,31 @@ def get_system():
         tx_mbs = max(0.0, (tx_bytes - prev.get("tx", tx_bytes)) / elapsed / (1024 * 1024))
     net_pct = min(100, round((rx_mbs + tx_mbs) * 8.0))
 
+    bat_pct = None
+    bat_status = ""
+    for bat_dir in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        cap_file = bat_dir / "capacity"
+        if cap_file.exists():
+            try:
+                bat_pct = max(0, min(100, int(cap_file.read_text(encoding="utf-8").strip())))
+                st_file = bat_dir / "status"
+                if st_file.exists():
+                    bat_status = st_file.read_text(encoding="utf-8").strip()
+                break
+            except Exception:
+                pass
+
+    ac_online = False
+    for ac_dir in sorted(Path("/sys/class/power_supply").glob("AC*")):
+        on_file = ac_dir / "online"
+        if on_file.exists():
+            try:
+                if on_file.read_text(encoding="utf-8").strip() == "1":
+                    ac_online = True
+                    break
+            except Exception:
+                pass
+
     write_json(state_file, {"cpu_total": total, "cpu_idle": idle, "rx": rx_bytes, "tx": tx_bytes, "net_ts": now})
     return {
         "cpu": cpu_pct,
@@ -193,6 +218,9 @@ def get_system():
         "net": net_pct,
         "rx_mbs": round(rx_mbs, 1),
         "tx_mbs": round(tx_mbs, 1),
+        "battery": bat_pct,
+        "battery_status": bat_status,
+        "ac_online": ac_online,
     }
 
 
@@ -816,11 +844,53 @@ def _build_desktop_context(cfg) -> str:
     return f"Weather: {w_str} | Pending tasks: {pending} | Agenda: {evts} | Music: {m_str} | Docker: {d_str}"
 
 
+MOSS_VALID_MOODS = {
+    "calm", "happy", "love", "curious", "thinking",
+    "worried", "sleep", "dance", "shy", "cheer", "berry",
+}
+
+
+def _moss_freellm_sense(cfg, base, event_arg=""):
+    hdrs, key = _freellm_headers(cfg)
+    if not key:
+        return {"ok": False, "mood": "calm", "thought": ""}
+    ctx = _build_desktop_context(cfg)
+    sys_p = (
+        "You are Moss, a tiny, cute, warm-hearted terracotta-and-mint forest spirit living on the user's Ubuntu desktop. "
+        "Respond with ONLY valid JSON: {\"mood\":\"calm|happy|love|curious|thinking|worried|sleep|dance|shy|cheer\",\"thought\":\"2-6 cute words\"}. "
+        "No markdown, no extra text. Match the moment naturally."
+    )
+    usr_p = f"Moment: {event_arg or 'idle'}. Desktop: [{ctx}]."
+    payload = json.dumps({
+        "model": cfg.get("freellm_model", "auto"),
+        "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": usr_p}],
+        "max_tokens": 60,
+        "temperature": 0.85,
+    }).encode("utf-8")
+    try:
+        req = urllib.request.Request(f"{base}/v1/chat/completions", data=payload, headers=hdrs, method="POST")
+        with urllib.request.urlopen(req, timeout=10) as r:
+            resp = json.loads(r.read().decode("utf-8"))
+        raw = resp["choices"][0]["message"]["content"].strip()
+        m = re.search(r"\{.*\}", raw, re.S)
+        data = json.loads(m.group(0) if m else raw)
+        mood = str(data.get("mood", "calm")).strip().lower()
+        if mood not in MOSS_VALID_MOODS:
+            mood = "calm"
+        thought = re.sub(r"\s+", " ", str(data.get("thought", "")).strip())[:38]
+        return {"ok": True, "mood": mood, "thought": thought}
+    except Exception:
+        return {"ok": False, "mood": "calm", "thought": ""}
+
+
 def handle_ai(cfg, action="chat", arg="", speak=True):
     base = (cfg.get("freellm_url") or "http://127.0.0.1:3001").rstrip("/")
     mic_wav = CACHE_DIR / "mic.wav"
     last_reply_file = CACHE_DIR / "ai_last_reply.txt"
     hist_file = CACHE_DIR / "ai_history.json"
+
+    if action == "moss-sense":
+        return _moss_freellm_sense(cfg, base, arg)
 
     if action == "history":
         return {"ok": True, "history": read_json(hist_file) or []}
@@ -874,8 +944,10 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
     history = (read_json(hist_file) or [])[-12:]
 
     sys_prompt = (
-        "You are a full Ubuntu desktop voice & control assistant. Keep replies brief (1-2 sentences) and natural. "
+        "You are Moss, a warm, cute, helpful little forest-mint spirit and full Ubuntu desktop voice & control assistant. "
+        "Keep replies brief (1-2 sentences), natural, and expressive. "
         f"Live desktop state: [{ctx}]. "
+        "Optionally include one emotion tag [[MOOD:happy|love|curious|thinking|worried|dance|sleep|berry|cheer|shy]] to match your feeling. "
         "To perform an action, append ONE tag at the very end: "
         '[[ACTION:{"type":"open_app","arg":"app name"}]], '
         '[[ACTION:{"type":"settings_panel","arg":"wifi|bluetooth|sound|display|power|network|keyboard|privacy"}]], '
@@ -917,11 +989,18 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
             except Exception:
                 pass
             raw_reply = raw_reply[: m.start()].strip()
+        mood = "cheer"
+        mm = re.search(r"\[\[MOOD:([a-zA-Z]+)\]\]", raw_reply)
+        if mm:
+            cand = mm.group(1).strip().lower()
+            if cand in MOSS_VALID_MOODS:
+                mood = cand
+            raw_reply = (raw_reply[:mm.start()] + raw_reply[mm.end():]).strip()
         history.extend([{"role": "user", "content": prompt}, {"role": "assistant", "content": raw_reply}])
         write_json(hist_file, history[-12:])
         last_reply_file.write_text(raw_reply, encoding="utf-8")
         spoke = _speak_text(cfg, raw_reply) if speak else False
-        return {"ok": True, "prompt": prompt, "reply": raw_reply, "spoke": spoke, "refresh": refresh, "ui_action": ui_action, "history": history[-12:]}
+        return {"ok": True, "prompt": prompt, "reply": raw_reply, "mood": mood, "spoke": spoke, "refresh": refresh, "ui_action": ui_action, "history": history[-12:]}
     except Exception as e:
         return {"ok": False, "prompt": prompt, "error": f"FreeLLM error: {e}"}
 
