@@ -34,6 +34,8 @@ Usage:
 
 Options:
   -y, --quick              Non-interactive install (keep existing config or defaults)
+      --install-deps       Install any missing system packages without prompting
+      --skip-deps          Skip installing missing system packages
       --city <name>        Weather city (e.g. "Pune")
       --github <user>      GitHub username for contributions widget
       --clock <12|24>      Clock format: 12 or 24 (default: 24)
@@ -54,6 +56,8 @@ EOF
 }
 
 QUICK=0
+INSTALL_DEPS=0
+SKIP_DEPS=0
 OPT_CITY="" OPT_GITHUB="" OPT_CLOCK="" OPT_MOSS=""
 OPT_FREELLM_URL="" OPT_FREELLM_KEY=""
 OPT_HA_URL="" OPT_HA_TOKEN=""
@@ -62,6 +66,8 @@ OPT_RSS_URL="" OPT_RAIL_LABEL=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -y|--quick|--yes) QUICK=1; shift ;;
+    --install-deps)   INSTALL_DEPS=1; shift ;;
+    --skip-deps)      SKIP_DEPS=1; shift ;;
     --city)         OPT_CITY="${2:?Missing value for --city}"; shift 2 ;;
     --github)       OPT_GITHUB="${2:?Missing value for --github}"; shift 2 ;;
     --clock)        OPT_CLOCK="${2:?Missing value for --clock}"; shift 2 ;;
@@ -83,8 +89,8 @@ echo "  ║         Forest Mint Desktop — Installer          ║"
 echo "  ╚══════════════════════════════════════════════════╝"
 echo "${C_RESET}"
 
-# ── 1. System Detection ────────────────────────────────────────────────────
-step "1/5" "System Detection"
+# ── 1. System Detection & Packages ─────────────────────────────────────────
+step "1/5" "System Detection & Dependencies"
 OS_NAME="$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-Linux}" || echo 'Linux')"
 GNOME_VER="$(gnome-shell --version 2>/dev/null || echo 'Unknown')"
 SESSION_TYPE="${XDG_SESSION_TYPE:-unknown}"
@@ -97,10 +103,64 @@ info "Session:     $SESSION_TYPE"
 info "Resolution:  ${RES:-1920x1080}"
 info "Text Scale:  $SCALE"
 
+MISSING_APT=() MISSING_DNF=() MISSING_PAC=()
+check_dep() {
+  local cmd="$1" apt_p="$2" dnf_p="$3" pac_p="$4"
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    MISSING_APT+=("$apt_p")
+    MISSING_DNF+=("$dnf_p")
+    MISSING_PAC+=("$pac_p")
+  fi
+}
+
+check_dep gnome-extensions gnome-shell gnome-shell gnome-shell
+check_dep playerctl playerctl playerctl playerctl
+check_dep wpctl wireplumber wireplumber wireplumber
+check_dep pactl pulseaudio-utils pulseaudio-utils libpulse
+check_dep arecord alsa-utils alsa-utils alsa-utils
+check_dep nmcli network-manager NetworkManager networkmanager
+check_dep bluetoothctl bluez bluez bluez-utils
+if ! command -v ffmpeg >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/ffmpeg" ]]; then
+  MISSING_APT+=(ffmpeg); MISSING_DNF+=(ffmpeg); MISSING_PAC+=(ffmpeg)
+fi
+
 if /usr/bin/python3 -c "import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk, Gdk, GLib; import cairo" 2>/dev/null; then
   ok "Python GTK3 + Cairo available"
 else
-  warn "python3-gi / python3-cairo missing (Wayland desktop Moss still works via St.DrawingArea)"
+  MISSING_APT+=(python3-gi python3-cairo gir1.2-gtk-3.0)
+  MISSING_DNF+=(python3-gobject python3-cairo gtk3)
+  MISSING_PAC+=(python-gobject python-cairo gtk3)
+fi
+
+if [[ ${#MISSING_APT[@]} -eq 0 ]]; then
+  ok "All required runtime packages are installed"
+else
+  warn "Missing packages: ${MISSING_APT[*]}"
+  if [[ $SKIP_DEPS -eq 0 ]]; then
+    DO_INSTALL=$INSTALL_DEPS
+    if [[ $DO_INSTALL -eq 0 && $QUICK -eq 0 && -t 0 ]]; then
+      read -r -p "  Install missing packages now? [Y/n]: " ans || true
+      [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]] && DO_INSTALL=1
+    fi
+    if [[ $DO_INSTALL -eq 1 ]]; then
+      if [[ ! -t 0 ]] && ! sudo -n true 2>/dev/null; then
+        warn "Non-interactive shell without passwordless sudo; run: sudo apt install -y ${MISSING_APT[*]}"
+      elif command -v apt-get >/dev/null 2>&1; then
+        sudo apt-get update && sudo apt-get install -y "${MISSING_APT[@]}"
+        ok "Installed missing dependencies"
+      elif command -v dnf >/dev/null 2>&1; then
+        sudo dnf install -y "${MISSING_DNF[@]}"
+        ok "Installed missing dependencies"
+      elif command -v pacman >/dev/null 2>&1; then
+        sudo pacman -Sy --noconfirm "${MISSING_PAC[@]}"
+        ok "Installed missing dependencies"
+      else
+        warn "Unsupported package manager; install manually: ${MISSING_APT[*]}"
+      fi
+    else
+      warn "Skipped package install (re-run with --install-deps to install automatically)"
+    fi
+  fi
 fi
 
 # ── 2. Configuration Wizard / Merge ────────────────────────────────────────
