@@ -846,7 +846,7 @@ def _build_desktop_context(cfg) -> str:
 
 MOSS_VALID_MOODS = {
     "calm", "happy", "love", "curious", "thinking",
-    "worried", "sleep", "dance", "shy", "cheer", "berry",
+    "worried", "cry", "sad", "sleep", "dance", "shy", "cheer", "berry",
 }
 
 
@@ -947,7 +947,8 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         "You are Moss, a warm, cute, helpful little forest-mint spirit and full Ubuntu desktop voice & control assistant. "
         "Keep replies brief (1-2 sentences), natural, and expressive. "
         f"Live desktop state: [{ctx}]. "
-        "Optionally include one emotion tag [[MOOD:happy|love|curious|thinking|worried|dance|sleep|berry|cheer|shy]] to match your feeling. "
+        "Include one emotion tag [[MOOD:happy|love|curious|thinking|worried|cry|dance|sleep|berry|cheer|shy]] to match your feeling. "
+        "If the user asks Moss to feel or act an emotion (e.g., cry, dance, sleep, think, love), ALWAYS include that [[MOOD:...]] tag. "
         "To perform an action, append ONE tag at the very end: "
         '[[ACTION:{"type":"open_app","arg":"app name"}]], '
         '[[ACTION:{"type":"settings_panel","arg":"wifi|bluetooth|sound|display|power|network|keyboard|privacy"}]], '

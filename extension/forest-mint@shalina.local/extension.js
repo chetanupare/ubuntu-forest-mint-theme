@@ -1274,7 +1274,7 @@ export default class ForestMintExtension extends Extension {
         const map = {
             calm: 'calm', curious: 'approach', thinking: 'thinking',
             love: 'love', pet: 'love', happy: 'cheer', concerned: 'worried',
-            worried: 'worried', shy: 'shy', yawn: 'yawn',
+            worried: 'worried', cry: 'cry', sad: 'cry', shy: 'shy', yawn: 'yawn',
             surprise: 'cheer', cheer: 'cheer', berry: 'berry', sleep: 'sleep', wake: 'wake',
             roam: 'roam', run: 'run', dance: 'dance', fail: 'fail',
         };
@@ -1531,7 +1531,7 @@ export default class ForestMintExtension extends Extension {
     _mossTick(dt, now, m) {
         const fast = this._mossReduced ? 1 : 0.24;
         const isPlaying = Boolean(this._isPlaying);
-        const timedMoods = ['love', 'pet', 'land', 'cheer', 'fail', 'thinking', 'wake', 'berry', 'worried', 'shy', 'yawn'];
+        const timedMoods = ['love', 'pet', 'land', 'cheer', 'fail', 'thinking', 'wake', 'berry', 'worried', 'cry', 'shy', 'yawn'];
 
         // Toss & bounce physics when flung
         if (m.airborne && this._mossArea && this._mossMonitor) {
@@ -1848,6 +1848,14 @@ export default class ForestMintExtension extends Extension {
             tArmLX = 1.4;
             tArmRX = -1.4;
             targetSprout = Math.sin(now * 10.0) * 0.8;
+        } else if (active === 'cry') {
+            targetBob = Math.abs(Math.sin(now * 7.5)) * 1.1;
+            targetSway = Math.sin(now * 18.0) * 0.4;
+            tArmLY = -1.7 + Math.sin(now * 8.0) * 0.3;
+            tArmRY = -1.7 + Math.cos(now * 8.0) * 0.3;
+            tArmLX = 1.9;
+            tArmRX = -1.9;
+            targetSprout = -1.3;
         } else if (active === 'thinking') {
             // Hand on chin, slight lean, slow foot tap, upward pondering
             targetLean = -0.75;
@@ -1966,6 +1974,9 @@ export default class ForestMintExtension extends Extension {
         } else if (mood === 'worried') {
             set({body_h:10, body_y:0, eye_state:'open'});
             m.mood_until = now + 3.0;
+        } else if (mood === 'cry') {
+            set({body_h:9.2, body_y:0.8, eye_state:'open'});
+            m.mood_until = now + 4.5;
         } else if (mood === 'shy') {
             set({body_h:9.6, body_y:0.4, eye_state:'open'});
             m.mood_until = now + 2.8;
@@ -2109,6 +2120,16 @@ export default class ForestMintExtension extends Extension {
         if (m.sleeping || m.eye_state === 'lines') {
             this._mossLine(cr, ox, oy, ex - 4.4, ey + 0.8, ex - 2.0, ey + 0.8, '#241916', 1.0);
             this._mossLine(cr, ox, oy, ex + 2.0, ey + 0.8, ex + 4.4, ey + 0.8, '#241916', 1.0);
+        } else if (m.mood === 'cry') {
+            // Sad squeezed eyes + streaming pixel tears
+            this._mossLine(cr, ox, oy, ex - 4.2, ey + 0.3, ex - 2.0, ey + 1.0, '#241916', 0.9);
+            this._mossLine(cr, ox, oy, ex + 2.0, ey + 1.0, ex + 4.2, ey + 0.3, '#241916', 0.9);
+            for (const tx of [ex - 3.3, ex + 2.6]) {
+                const tp = (now * 1.9 + (tx > ex ? 0.4 : 0.0)) % 1.0;
+                const ty = ey + 1.3 + tp * 4.5;
+                this._mossCell(cr, ox, oy, tx, ty, 1.1, 1.5, '#78c6ff', 1.0 - tp * 0.5);
+                this._mossCell(cr, ox, oy, tx + 0.2, ty + 0.2, 0.5, 0.6, '#e6f6ff', 1.0 - tp * 0.5);
+            }
         } else if (m.mood === 'carry' || m.mood === 'worried') {
             // Wide worried eyes + trembling pupils + slanted worried brows
             const jx = Math.sin(now * 42.0) * 0.25;
@@ -2146,6 +2167,12 @@ export default class ForestMintExtension extends Extension {
         } else if (m.mood === 'yawn') {
             this._mossCell(cr, ox, oy, ex - 1.1, ey + 2.1, 2.2, 2.4, '#241916');
             this._mossCell(cr, ox, oy, ex - 0.6, ey + 2.9, 1.2, 1.2, '#f26d7d');
+        } else if (m.mood === 'cry') {
+            // Trembling sad frown
+            const jy = Math.sin(now * 24.0) * 0.2;
+            this._mossCell(cr, ox, oy, ex - 1.6, ey + 3.1 + jy, 0.9, 0.8, '#241916');
+            this._mossCell(cr, ox, oy, ex - 0.8, ey + 2.4 + jy, 1.8, 0.8, '#241916');
+            this._mossCell(cr, ox, oy, ex + 0.9, ey + 3.1 + jy, 0.9, 0.8, '#241916');
         } else if (m.mood === 'carry' || m.mood === 'worried') {
             // Wavy worried mouth
             this._mossCell(cr, ox, oy, ex - 1.8, ey + 3.0, 0.9, 0.8, '#241916');
@@ -3088,9 +3115,11 @@ export default class ForestMintExtension extends Extension {
             row.add_child(val);
             sSec.add_child(row);
             this._sysMeters[key] = {fill, val};
+            if (key === 'net') {
+                this._netSubLbl = new St.Label({text: '↓ 0.0 MB/s  ↑ 0.0 MB/s', style_class: 'fm-net-sub'});
+                sSec.add_child(this._netSubLbl);
+            }
         }
-        this._netSubLbl = new St.Label({text: '↓ 0.0 MB/s  ↑ 0.0 MB/s', style_class: 'fm-net-sub'});
-        sSec.add_child(this._netSubLbl);
         col.add_child(sSec);
 
         this._desktopLayer.add_child(col);
