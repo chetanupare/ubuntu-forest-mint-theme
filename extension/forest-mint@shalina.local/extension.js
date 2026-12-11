@@ -489,11 +489,17 @@ export default class ForestMintExtension extends Extension {
         );
         this._leftRail.add_child(this._railBatBtn);
 
-        // Settings & Power
+        // Settings, Config editor & Power
         this._leftRail.add_child(
             this._makeIconBtn('preferences-system-symbolic', 'fm-rail-btn', () =>
                 GLib.spawn_command_line_async('gnome-control-center')
             )
+        );
+        this._leftRail.add_child(
+            this._makeIconBtn('text-editor-symbolic', 'fm-rail-btn', () => {
+                const cfgFile = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'forest-mint', 'config.json']);
+                GLib.spawn_command_line_async(`xdg-open ${cfgFile}`);
+            })
         );
         this._leftRail.add_child(
             this._makeIconBtn('system-shutdown-symbolic', 'fm-rail-btn fm-rail-power', () =>

@@ -67,7 +67,6 @@ All personal settings live in `~/.config/forest-mint/config.json`:
 {
   "city": "Pune",
   "weather_unit": "celsius",
-  "language": "en",
   "clock_24h": true,
   "preferred_monitor": "primary",
   "calendar_ics": "~/.config/forest-mint/agenda.ics",

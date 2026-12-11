@@ -2,7 +2,6 @@
   "_comment": "Forest Mint Desktop Theme — Personal Configuration. Edit ~/.config/forest-mint/config.json and reload.",
   "city": "Pune",
   "weather_unit": "celsius",
-  "language": "en",
   "clock_24h": true,
   "preferred_monitor": "primary",
   "calendar_ics": "~/.config/forest-mint/agenda.ics",

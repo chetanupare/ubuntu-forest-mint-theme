@@ -80,7 +80,7 @@ CONFIG_DOCS = {
     "city": ("Weather city", 'e.g. "Pune", "London"'),
     "weather_unit": ("Temperature unit", "celsius | fahrenheit"),
     "clock_24h": ("24-hour clock", "true | false (12-hour with AM/PM)"),
-    "language": ("UI language", "en (only English is bundled for now)"),
+    "language": ("UI language (reserved)", "only 'en' is bundled; more languages later"),
     "preferred_monitor": ("Monitor that hosts the desktop widgets", '"primary" or a number (0, 1, ...)'),
     "calendar_ics": ("Path to your calendar file", "ICS format"),
     "todos_file": ("Path to the to-do list file", "JSON"),
@@ -1113,7 +1113,8 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         '[[ACTION:{"type":"docker_action","arg":"start|stop|restart container_name"}]], '
         '[[ACTION:{"type":"smarthome_toggle","arg":"entity_id"}]], '
         '[[ACTION:{"type":"alexa_announce","arg":"message to speak on Echo Dot"}]]. '
-        "Only include [[ACTION:...]] when the user asks to perform an action."
+        "Only include [[ACTION:...]] when the user asks to perform an action. "
+        "When you use set_city or set_config, confirm the change in your reply, e.g. 'Done, city is now Delhi.'"
     )
     messages = [{"role": "system", "content": sys_prompt}, *history, {"role": "user", "content": prompt}]
     payload = json.dumps({
