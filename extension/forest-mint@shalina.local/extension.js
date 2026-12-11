@@ -110,11 +110,13 @@ export default class ForestMintExtension extends Extension {
             return GLib.SOURCE_CONTINUE;
         });
         this._addTimer(2, () => {
-            this._runHelper('system', data => this._renderSystem(data));
-            return GLib.SOURCE_CONTINUE;
-        });
-        this._addTimer(2, () => {
-            this._runHelper('mpris', data => this._renderMpris(data));
+            // One helper spawn per tick serves both the system meters and the player
+            this._runHelper('live', data => {
+                if (data) {
+                    this._renderSystem(data.system);
+                    this._renderMpris(data.mpris);
+                }
+            });
             return GLib.SOURCE_CONTINUE;
         });
         this._addTimer(15, () => {
@@ -251,11 +253,15 @@ export default class ForestMintExtension extends Extension {
     _refreshAll() {
         this._runHelper('weather', d => this._renderWeather(d));
         this._runHelper('todos', d => this._renderTodos(d));
-        this._runHelper('system', d => this._renderSystem(d));
+        this._runHelper('live', d => {
+            if (d) {
+                this._renderSystem(d.system);
+                this._renderMpris(d.mpris);
+            }
+        });
         this._runHelper('agenda', d => this._renderAgenda(d));
         this._runHelper('github', d => this._renderGithub(d));
         this._runHelper('rss', d => this._renderRss(d));
-        this._runHelper('mpris', d => this._renderMpris(d));
         this._runHelper('ai', d => this._renderAiHistory(d?.history || []), ['--action', 'history']);
         this._runHelper('control', d => this._renderControls(d), ['--action', 'status']);
     }
@@ -341,8 +347,12 @@ export default class ForestMintExtension extends Extension {
         this._signals.push([global.display, global.display.connect('window-created', (_d, win) => {
             this._renderRunningApps();
             if (win) {
-                const uid = win.connect('unmanaged', () => this._renderRunningApps());
-                this._signals.push([win, uid]);
+                // Self-cleaning: disconnect when the window goes away so the
+                // signal list does not grow over a weeks-long session
+                const uid = win.connect('unmanaged', () => {
+                    try { win.disconnect(uid); } catch (_e) {}
+                    this._renderRunningApps();
+                });
             }
         })]);
         this._signals.push([wsMgr, wsMgr.connect('active-workspace-changed', () => this._renderRunningApps())]);

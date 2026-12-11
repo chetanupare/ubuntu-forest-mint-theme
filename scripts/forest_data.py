@@ -1519,7 +1519,7 @@ def handle_control(action: str, arg: str = ""):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "control", "docker", "smarthome", "ai", "config", "all"])
+    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "control", "docker", "smarthome", "ai", "config", "live", "all"])
     parser.add_argument("--action", default="list")
     parser.add_argument("--arg", default="")
     parser.add_argument("--force", action="store_true")
@@ -1557,6 +1557,9 @@ def main():
         print(json.dumps(handle_ai(cfg, args.action, args.arg, speak=not args.no_speak), ensure_ascii=False))
     elif args.cmd == "config":
         print(json.dumps(handle_config(cfg, args.action, args.arg), ensure_ascii=False, indent=2))
+    elif args.cmd == "live":
+        # Fast path for the 2-second desktop tick: system meters + player in one spawn
+        print(json.dumps({"system": get_system(), "mpris": get_mpris()}, ensure_ascii=False))
     elif args.cmd == "all":
         print(json.dumps({
             "weather": get_weather(cfg),
