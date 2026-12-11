@@ -74,6 +74,129 @@ WMO_EN = {
 
 DAYS_EN = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
+SECRET_KEYS = {"freellm_api_key", "ha_token"}
+
+CONFIG_DOCS = {
+    "city": ("Weather city", 'e.g. "Pune", "London"'),
+    "weather_unit": ("Temperature unit", "celsius | fahrenheit"),
+    "clock_24h": ("24-hour clock", "true | false (12-hour with AM/PM)"),
+    "language": ("UI language", "en (only English is bundled for now)"),
+    "preferred_monitor": ("Monitor that hosts the desktop widgets", '"primary" or a number (0, 1, ...)'),
+    "calendar_ics": ("Path to your calendar file", "ICS format"),
+    "todos_file": ("Path to the to-do list file", "JSON"),
+    "github_username": ("GitHub user for the contributions widget", "e.g. chetanupare"),
+    "freellm_url": ("FreeLLM AI API base URL", "default http://127.0.0.1:3001"),
+    "freellm_api_key": ("FreeLLM API key", "stored in plaintext, keep screenshots clean"),
+    "freellm_model": ("FreeLLM model name", "e.g. auto"),
+    "freellm_voice": ("Text-to-speech voice", "e.g. alloy"),
+    "ha_url": ("Home Assistant URL", "default http://127.0.0.1:8123"),
+    "ha_token": ("Home Assistant long-lived token", "stored in plaintext, keep screenshots clean"),
+    "rss_url": ("RSS feed URL", "e.g. https://hnrss.org/frontpage"),
+    "rss_source_label": ("Label shown above the RSS feed", "e.g. Hacker News"),
+    "rail_label": ("Vertical text on the left rail", "e.g. UBUNTU 26.04 LTS PERSONAL"),
+    "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
+    "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object, e.g. {"system_sec": 2}'),
+}
+
+
+def _parse_value(raw):
+    """Turn a CLI string into the right JSON type (bool, number, JSON, or string)."""
+    t = raw.strip()
+    low = t.lower()
+    if low in ("true", "yes", "on"):
+        return True
+    if low in ("false", "no", "off"):
+        return False
+    try:
+        return int(t)
+    except ValueError:
+        pass
+    try:
+        return float(t)
+    except ValueError:
+        pass
+    if t.startswith(("{", "[")):
+        try:
+            return json.loads(t)
+        except Exception:
+            pass
+    return t
+
+
+def _merged_config():
+    """User config on top of repo defaults, without writing anything."""
+    merged = {}
+    for p in CONFIG_PATHS:
+        if p.exists():
+            try:
+                merged.update(json.loads(p.read_text(encoding="utf-8")))
+            except Exception:
+                pass
+    return merged
+
+
+def handle_config(cfg, action, arg):
+    cfg_file = CONFIG_PATHS[0]
+
+    if action in ("", "list", "show"):
+        rows = []
+        for k in sorted(set(list(CONFIG_DOCS) + list(cfg))):
+            doc, hint = CONFIG_DOCS.get(k, ("Custom option", "added manually"))
+            v = cfg.get(k, "<unset>")
+            if k in SECRET_KEYS and isinstance(v, str) and v:
+                v = v[:4] + "…******"
+            rows.append({"key": k, "value": v, "doc": doc, "hint": hint})
+        return {"config_file": str(cfg_file), "options": rows}
+
+    if action == "get":
+        if not arg:
+            return {"ok": False, "error": 'usage: forest_data.py config --action get --arg "city"'}
+        if arg not in cfg:
+            return {"ok": False, "error": f"unknown or unset key: {arg}"}
+        v = cfg.get(arg)
+        if arg in SECRET_KEYS and isinstance(v, str) and v:
+            v = v[:4] + "…******"
+        return {"ok": True, "key": arg, "value": v}
+
+    if action == "set":
+        if "=" not in arg:
+            return {"ok": False, "error": 'usage: forest_data.py config --action set --arg "city=London"'}
+        key, _, raw = arg.partition("=")
+        key, raw = key.strip(), raw.strip()
+        if not key:
+            return {"ok": False, "error": "missing key before '='"}
+        if key in SECRET_KEYS and (not raw or raw.startswith("…")):
+            return {"ok": False, "error": f"refusing to blank or copy masked value for {key}; pass the full secret"}
+        merged = _merged_config()
+        merged[key] = _parse_value(raw)
+        cfg_file.parent.mkdir(parents=True, exist_ok=True)
+        write_json(cfg_file, merged)
+        return {
+            "ok": True,
+            "key": key,
+            "value": merged[key],
+            "note": "Weather/city changes apply on the next refresh; layout options (moss, clock, monitor, labels) need a log out/in.",
+        }
+
+    if action in ("unset", "reset"):
+        if not arg:
+            return {"ok": False, "error": "usage: forest_data.py config --action unset --arg <key>"}
+        merged = _merged_config()
+        if arg not in merged:
+            return {"ok": False, "error": f"unknown key: {arg}"}
+        merged.pop(arg, None)
+        write_json(cfg_file, merged)
+        return {"ok": True, "removed": arg}
+
+    if action == "open":
+        try:
+            subprocess.Popen(["xdg-open", str(cfg_file)])
+            return {"ok": True, "opened": str(cfg_file)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    return {"ok": False, "error": f"unknown config action: {action} (use list, get, set, unset, open)"}
+
 
 def _conv_temp(celsius, imperial):
     """Convert a Celsius value to the configured display unit (rounded)."""
@@ -1385,7 +1508,7 @@ def handle_control(action: str, arg: str = ""):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "control", "docker", "smarthome", "ai", "all"])
+    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "control", "docker", "smarthome", "ai", "config", "all"])
     parser.add_argument("--action", default="list")
     parser.add_argument("--arg", default="")
     parser.add_argument("--force", action="store_true")
@@ -1421,6 +1544,8 @@ def main():
         print(json.dumps(handle_smarthome(cfg, args.action, args.arg), ensure_ascii=False))
     elif args.cmd == "ai":
         print(json.dumps(handle_ai(cfg, args.action, args.arg, speak=not args.no_speak), ensure_ascii=False))
+    elif args.cmd == "config":
+        print(json.dumps(handle_config(cfg, args.action, args.arg), ensure_ascii=False, indent=2))
     elif args.cmd == "all":
         print(json.dumps({
             "weather": get_weather(cfg),

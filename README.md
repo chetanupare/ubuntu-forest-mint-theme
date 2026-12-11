@@ -91,6 +91,33 @@ All personal settings live in `~/.config/forest-mint/config.json`:
 
 > **Security note**: Keep your `freellm_api_key` and `ha_token` only in `~/.config/forest-mint/config.json` — never commit secrets to the repository `config.json`.
 
+### Changing Settings After Install
+
+Every option above can be changed from one command, no manual JSON editing:
+
+```bash
+# See all options with their current values and what they do
+~/.local/bin/forest_data.py config
+
+# Read one option
+~/.local/bin/forest_data.py config --action get --arg city
+
+# Change an option (types are inferred: true/false, numbers, JSON, or plain text)
+~/.local/bin/forest_data.py config --action set --arg "city=London"
+~/.local/bin/forest_data.py config --action set --arg "weather_unit=fahrenheit"
+~/.local/bin/forest_data.py config --action set --arg "clock_24h=false"
+~/.local/bin/forest_data.py config --action set --arg "moss_enabled=false"
+~/.local/bin/forest_data.py config --action set --arg 'refresh_intervals={"system_sec": 4}'
+
+# Remove an option (falls back to the default)
+~/.local/bin/forest_data.py config --action unset --arg rail_label
+
+# Open config.json in your default editor
+~/.local/bin/forest_data.py config --action open
+```
+
+Weather and city changes apply on the next refresh; layout options (Moss, clock format, monitor, labels) need a log out/in. Secrets are masked when you list or get them.
+
 ### Toggle Moss Independently
 
 ```bash
