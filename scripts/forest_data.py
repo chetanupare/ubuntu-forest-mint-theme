@@ -75,10 +75,19 @@ WMO_EN = {
 DAYS_EN = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 
 
+def _conv_temp(celsius, imperial):
+    """Convert a Celsius value to the configured display unit (rounded)."""
+    if celsius is None:
+        return None
+    return round(celsius * 9 / 5 + 32) if imperial else round(celsius)
+
+
 def get_weather(cfg, force=False):
     city = cfg.get("city", "Pune")
+    unit = str(cfg.get("weather_unit") or "celsius").strip().lower()
+    imperial = unit in ("fahrenheit", "fahrenheit ", "f", "imperial", "us")
     ttl = cfg.get("refresh_intervals", {}).get("weather_sec", 900)
-    cache_file = CACHE_DIR / f"weather_en_{re.sub(r'[^a-z0-9]', '_', city.lower())}.json"
+    cache_file = CACHE_DIR / f"weather_{'f' if imperial else 'c'}_{re.sub(r'[^a-z0-9]', '_', city.lower())}.json"
     if not force and is_fresh(cache_file, ttl):
         cached = read_json(cache_file)
         if cached:
@@ -116,12 +125,13 @@ def get_weather(cfg, force=False):
         for idx, d_str in enumerate(daily["time"][:3]):
             dt = datetime.strptime(d_str, "%Y-%m-%d")
             lbl = "TODAY" if idx == 0 else DAYS_EN[dt.weekday()]
-            forecast.append({"day": lbl, "temp": round(daily["temperature_2m_max"][idx])})
+            forecast.append({"day": lbl, "temp": _conv_temp(daily["temperature_2m_max"][idx], imperial)})
         out = {
             "available": True,
             "city": results[0].get("name", city),
-            "temp": round(cur["temperature_2m"]),
-            "apparent": round(cur["apparent_temperature"]),
+            "unit": "F" if imperial else "C",
+            "temp": _conv_temp(cur["temperature_2m"], imperial),
+            "apparent": _conv_temp(cur["apparent_temperature"], imperial),
             "humidity": round(cur["relative_humidity_2m"]),
             "desc": WMO_EN.get(code, "Variable"),
             "code": code,

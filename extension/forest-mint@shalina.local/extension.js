@@ -2709,9 +2709,20 @@ export default class ForestMintExtension extends Extension {
         const monthName = MONTHS_EN[now.get_month() - 1];
         this._dateLabel.set_text(`${dayName} ${dayNum} ${monthName}`);
 
-        const hh = String(now.get_hour()).padStart(2, '0');
+        const use24 = this._cfg.clock_24h !== false;
+        let hh;
+        let suffix = '';
+        if (use24) {
+            hh = String(now.get_hour()).padStart(2, '0');
+        } else {
+            let h = now.get_hour() % 12;
+            if (h === 0)
+                h = 12;
+            hh = String(h);
+            suffix = now.get_hour() < 12 ? ' AM' : ' PM';
+        }
         const mm = String(now.get_minute()).padStart(2, '0');
-        this._clockLabel.set_text(`${hh}:${mm}`);
+        this._clockLabel.set_text(`${hh}:${mm}${suffix}`);
 
         this._railDateLbl.set_text(`${String(dayNum).padStart(2, '0')}\n${MONTHS_SHORT_EN[now.get_month() - 1]}`);
         this._railTimeLbl.set_text(`${hh}\n${mm}`);

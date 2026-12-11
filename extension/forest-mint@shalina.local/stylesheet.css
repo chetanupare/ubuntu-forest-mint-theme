@@ -339,19 +339,6 @@
     font-style: italic;
 }
 
-.fm-art-square {
-    width: 52px;
-    height: 52px;
-    min-width: 52px;
-    min-height: 52px;
-    max-width: 52px;
-    max-height: 52px;
-    border-radius: 10px;
-    border: 1.5px solid rgba(156, 246, 200, 0.45);
-    background-color: rgba(8, 18, 15, 0.85);
-    background-size: cover;
-}
-
 .fm-live-badge {
     background-color: rgba(248, 113, 113, 0.24);
     border: 1px solid rgba(248, 113, 113, 0.75);
