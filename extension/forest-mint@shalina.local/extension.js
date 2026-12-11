@@ -2929,20 +2929,9 @@ export default class ForestMintExtension extends Extension {
         npSec.add_child(npRow);
         box.add_child(npSec);
 
-        // Separate companion character/cat illustration (non-overlapping, as in reference)
-        const catFile = Gio.File.new_for_path(
-            GLib.build_filenamev([this.path, 'assets', 'companion-cat.svg'])
-        );
-        const catIcon = new St.Icon({
-            gicon: new Gio.FileIcon({file: catFile}),
-            icon_size: Math.round(82 * scale),
-            reactive: false,
-            x: x + Math.round(225 * scale),
-            y: screenH - Math.round(178 * scale),
-        });
+        // Companion character/cat illustration removed (user preference: keep the music player clean)
 
         this._desktopLayer.add_child(box);
-        this._desktopLayer.add_child(catIcon);
     }
 
     _fmtTime(sec) {
