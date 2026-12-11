@@ -2884,15 +2884,6 @@ export default class ForestMintExtension extends Extension {
         const npSec = this._makeSection('NOW PLAYING', width);
         const npRow = new St.BoxLayout({style_class: 'fm-row-gap-md', y_align: Clutter.ActorAlign.CENTER});
 
-        this._fallbackArtPath = GLib.build_filenamev([this.path, 'assets', 'album-fallback.png']);
-        this._artWidget = new St.Bin({
-            style_class: 'fm-art-square',
-            width: 52,
-            height: 52,
-            y_align: Clutter.ActorAlign.CENTER,
-            style: `background-image: url("file://${this._fallbackArtPath}");`,
-        });
-
         const infoCol = new St.BoxLayout({vertical: true, x_expand: true, style_class: 'fm-col-gap-sm'});
         this._trackTitle = new St.Label({text: 'Player idle', style_class: 'fm-track-title'});
         this._trackTitle.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -2934,7 +2925,6 @@ export default class ForestMintExtension extends Extension {
         infoCol.add_child(ctrlRow);
         infoCol.add_child(this._mediaBarTrack);
 
-        npRow.add_child(this._artWidget);
         npRow.add_child(infoCol);
         npSec.add_child(npRow);
         box.add_child(npSec);
@@ -2991,7 +2981,6 @@ export default class ForestMintExtension extends Extension {
     }
 
     _renderMpris(d) {
-        const fallbackStyle = `background-image: url("file://${this._fallbackArtPath}");`;
         if (!d || !d.playing) {
             this._isPlaying = false;
             this._playIcon.icon_name = 'media-playback-start-symbolic';
@@ -3007,7 +2996,6 @@ export default class ForestMintExtension extends Extension {
                 this._timeLen.set_text('0:00');
                 this._mediaBarTrack.visible = true;
                 this._mediaBarFill.width = 0;
-                this._artWidget.set_style(lt.art_path ? `background-image: url("file://${lt.art_path}");` : fallbackStyle);
             } else {
                 this._lastTrackQuery = '';
                 this._trackTitle.set_text('No track selected');
@@ -3015,7 +3003,6 @@ export default class ForestMintExtension extends Extension {
                 this._timePos.set_text('0:00');
                 this._timeLen.visible = false;
                 this._mediaBarTrack.visible = false;
-                this._artWidget.set_style(fallbackStyle);
             }
             return;
         }
@@ -3050,7 +3037,6 @@ export default class ForestMintExtension extends Extension {
             this._timeLen.visible = false;
             this._mediaBarTrack.visible = false;
         }
-        this._artWidget.set_style(d.art_path ? `background-image: url("file://${d.art_path}");` : fallbackStyle);
     }
 
     _buildUpperRight(x, y, width) {
