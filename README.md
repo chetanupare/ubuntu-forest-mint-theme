@@ -125,7 +125,7 @@ Every option above can be changed from one command, no manual JSON editing:
 ~/.local/bin/forest_data.py config --action open
 ```
 
-Weather and city changes apply on the next refresh; layout options (Moss, clock format, monitor, labels) need a log out/in. Secrets are masked when you list or get them.
+Weather, city, units, clock format and rail label apply live within seconds of saving `config.json`; Moss and monitor changes still need a log out/in. Secrets are masked when you list or get them.
 
 ### Toggle Moss Independently
 

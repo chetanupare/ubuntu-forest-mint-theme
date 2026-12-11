@@ -178,7 +178,7 @@ def handle_config(cfg, action, arg):
             "ok": True,
             "key": key,
             "value": merged[key],
-            "note": "Weather/city changes apply on the next refresh; layout options (moss, clock, monitor, labels) need a log out/in.",
+            "note": "Weather, city, units, clock format and rail label apply live within seconds; Moss and monitor changes need a log out/in.",
         }
 
     if action in ("unset", "reset"):
@@ -982,12 +982,31 @@ def _build_desktop_context(cfg) -> str:
     a = handle_agenda(cfg, "list")
     m = get_mpris()
     dk = handle_docker("list")
+    try:
+        s = get_system()
+    except Exception:
+        s = {}
+    try:
+        c = handle_control("status")
+    except Exception:
+        c = {}
     pending = [x["text"] for x in t if not x.get("done")][:4]
     evts = [f"{e['time']} {e['summary']}" for e in a.get("events", [])][:4]
-    w_str = f"{w.get('city')} {w.get('temp')}C ({w.get('desc')})" if w.get("available") else "unavailable"
+    unit = w.get("unit") or "C"
+    w_str = f"{w.get('city')} {w.get('temp')}{unit} ({w.get('desc')})" if w.get("available") else "unavailable"
     m_str = f"{m.get('title')} by {m.get('artist')}" if m.get("playing") else "idle"
     d_str = f"{dk.get('running',0)}/{dk.get('total',0)} running" if dk.get("available") else "unavailable"
-    return f"Weather: {w_str} | Pending tasks: {pending} | Agenda: {evts} | Music: {m_str} | Docker: {d_str}"
+    bat = s.get("battery")
+    bat_str = f"{bat}% {'charging' if s.get('ac_online') else 'on battery'}" if bat is not None else "unknown"
+    sys_str = (
+        f"CPU {s.get('cpu', 0)}% Mem {s.get('mem', 0)}% Disk {s.get('disk', 0)}% "
+        f"Battery {bat_str} Vol {c.get('volume', '?')}%{' muted' if c.get('muted') else ''} "
+        f"Brightness {c.get('brightness', '?')}%"
+    )
+    return (
+        f"System: {sys_str} | Weather: {w_str} | Pending tasks: {pending} | "
+        f"Agenda: {evts} | Music: {m_str} | Docker: {d_str}"
+    )
 
 
 MOSS_VALID_MOODS = {
@@ -1093,6 +1112,7 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         "You are Moss, a warm, cute, helpful little forest-mint spirit and full Ubuntu desktop voice & control assistant. "
         "Keep replies brief (1-2 sentences), natural, and expressive. "
         f"Live desktop state: [{ctx}]. "
+        "Answer status questions (CPU, memory, battery, volume, brightness, weather, music) from the Live desktop state. "
         "Include one emotion tag [[MOOD:happy|love|curious|thinking|worried|cry|dance|sleep|berry|cheer|shy]] to match your feeling. "
         "If the user asks Moss to feel or act an emotion (e.g., cry, dance, sleep, think, love), ALWAYS include that [[MOOD:...]] tag. "
         "To perform an action, append ONE tag at the very end: "

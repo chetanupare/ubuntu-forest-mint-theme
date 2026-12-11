@@ -89,8 +89,7 @@ export default class ForestMintExtension extends Extension {
         this._buildLowerRight(rightColX, monitor.height, rightColW, scale);
 
         // 4. Real-time notification listener
-        if (Main.messageTray) {
-            this._signals.push([
+        if (Main.messageTray) {            this._signals.push([
                 Main.messageTray,
                 Main.messageTray.connect('source-added', (_tray, source) => {
                     const sid = source.connect('notification-added', (_src, notif) => {
@@ -99,6 +98,14 @@ export default class ForestMintExtension extends Extension {
                     this._signals.push([source, sid]);
                 }),
             ]);
+        }
+
+        // 4b. Live config reload: clock format, rail label and weather unit
+        // apply within seconds of saving config.json, no logout needed
+        const cfgFile = Gio.File.new_for_path(this._configPath);
+        if (cfgFile.query_exists(null)) {
+            this._cfgMonitor = cfgFile.monitor_file(Gio.FileMonitorFlags.NONE, null);
+            this._signals.push([this._cfgMonitor, this._cfgMonitor.connect('changed', () => this._onConfigChanged())]);
         }
 
         // 5. Start periodic updates (intervals from config.refresh_intervals)
@@ -167,6 +174,10 @@ export default class ForestMintExtension extends Extension {
             try { this._aiCancellable.cancel(); } catch (_e) {}
             this._aiCancellable = null;
         }
+        if (this._cfgReloadTimer) {
+            GLib.Source.remove(this._cfgReloadTimer);
+            this._cfgReloadTimer = null;
+        }
 
         for (const [obj, sigId] of this._signals) {
             try {
@@ -207,6 +218,21 @@ export default class ForestMintExtension extends Extension {
             Main.panel.reactive = true;
             Main.panel.show();
         }
+    }
+
+    _onConfigChanged() {
+        // Debounce: editors fire several events per save
+        if (this._cfgReloadTimer)
+            return;
+        this._cfgReloadTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+            this._cfgReloadTimer = null;
+            this._cfg = this._loadConfig();
+            if (this._railLabel)
+                this._railLabel.text = this._cfg.rail_label || 'UBUNTU 26.04 LTS PERSONAL';
+            // Clock format applies on the next tick; weather unit on the next fetch
+            this._runHelper('weather', d => this._renderWeather(d));
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _addTimer(sec, fn) {
@@ -380,6 +406,7 @@ export default class ForestMintExtension extends Extension {
         vLabel.clutter_text.set_line_alignment(Pango.Alignment.CENTER);
         vLabel.set_pivot_point(0.5, 0.5);
         vLabel.rotation_angle_z = -90;
+        this._railLabel = vLabel;
         vWrap.add_child(vLabel);
         this._leftRail.add_child(vWrap);
 
