@@ -2425,6 +2425,8 @@ export default class ForestMintExtension extends Extension {
             else if (target === 'mpris') this._runHelper('mpris', nd => this._renderMpris(nd));
             else if (target === 'docker') this._runHelper('docker', nd => this._renderDocker(nd));
             else if (target === 'control') this._runHelper('control', nd => this._renderControls(nd), ['--action', 'status']);
+            else if (target === 'github') this._runHelper('github', nd => this._renderGithub(nd));
+            else if (target === 'rss') this._runHelper('rss', nd => this._renderRss(nd));
         }
         if (d.ui_action) {
             const [kind, val] = d.ui_action.split(':', 2);

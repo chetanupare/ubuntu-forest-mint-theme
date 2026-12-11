@@ -911,6 +911,16 @@ def _execute_ai_action(cfg, act: dict):
         elif arg in ("PlayPause", "Next", "Previous"):
             _gdbus_mpris(arg, is_method=True)
         refresh.append("mpris")
+    elif atype == "set_config" and "=" in arg:
+        res = handle_config(cfg, "set", arg)
+        if res.get("ok"):
+            k = res.get("key")
+            if k in ("city", "weather_unit"):
+                refresh.append("weather")
+            elif k == "github_username":
+                refresh.append("github")
+            elif k == "rss_url":
+                refresh.append("rss")
     elif atype == "set_city" and arg:
         cfg_file = Path.home() / ".config" / "forest-mint" / "config.json"
         if cfg_file.exists():
@@ -1099,6 +1109,7 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         '[[ACTION:{"type":"play_song","arg":"song or artist"}]], '
         '[[ACTION:{"type":"media_control","arg":"PlayPause|Next|Previous|Stop"}]], '
         '[[ACTION:{"type":"set_city","arg":"CityName"}]], '
+        '[[ACTION:{"type":"set_config","arg":"key=value"}]] (use for other settings: weather_unit=celsius|fahrenheit, clock_24h=true|false, moss_enabled=true|false, github_username, rss_url, rss_source_label, rail_label; NEVER for freellm_api_key or ha_token), '
         '[[ACTION:{"type":"docker_action","arg":"start|stop|restart container_name"}]], '
         '[[ACTION:{"type":"smarthome_toggle","arg":"entity_id"}]], '
         '[[ACTION:{"type":"alexa_announce","arg":"message to speak on Echo Dot"}]]. '
