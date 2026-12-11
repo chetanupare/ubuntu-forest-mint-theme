@@ -29,7 +29,7 @@ A native GNOME Shell 50 desktop composition and command center layered directly 
   - **Lower Left**: MPRIS Now Playing widget with track metadata, playback controls, volume, and synced lyrics when available.
   - **Upper Right**: Live desktop notifications + ICS Agenda (`agenda.ics`) + real-time CPU, Memory, Disk, and Network meters.
   - **Lower Right**: Live GitHub contributions heatmap, annual count, streak & repo stats (`chetanupare`), plus Hacker News / RSS feed.
-  - **Bottom Center**: **FreeLLM AI Assistant** with voice mic auto-capture, TTS voice replay, conversation history, request cancellation, and desktop control actions (including config changes: "change city to Delhi", "use fahrenheit", "turn off Moss", "use 12-hour clock"). Tools Moss can run on your behalf: open apps, web search (DuckDuckGo), quick notes ("remember X"), math, desktop timers/reminders, volume/brightness, Wi-Fi, Docker, smart-home and media control.
+  - **Bottom Center**: **FreeLLM AI Assistant** with voice mic auto-capture, TTS voice replay, conversation history, request cancellation, and desktop control actions (including config changes: "change city to Delhi", "use fahrenheit", "turn off Moss", "use 12-hour clock"). Tools Moss can run on your behalf: open apps, open a URL in the browser, open a terminal, web search (DuckDuckGo), quick notes ("remember X"), math, desktop timers/reminders (they survive a logout), volume/brightness, Wi-Fi, Docker, smart-home and media control.
 - **Moss Desktop Companion**:
   - Flat terracotta-orange pixel companion rendered directly inside the Wayland desktop layer via `St.DrawingArea` + Cairo (with a standalone GTK3+Cairo copy at `~/.local/bin/moss.py`).
   - Perches above the FreeLLM chat panel (or beside the rail launcher when collapsed), tracks gaze while typing, reacts to FreeLLM events (`wake`, `approach`, `thinking`, `cheer`, `fail`, `sleep`), supports petting, dragging with persistent free placement, and a right-click treats menu (**Give Moss a berry**, **Play peekaboo**, **Take a nap**, **Return to chat**, **Disable Moss**).
@@ -94,7 +94,19 @@ All personal settings live in `~/.config/forest-mint/config.json`:
     "github_sec": 1800,
     "rss_sec": 1800
   },
-  "moss_enabled": true
+  "moss_enabled": true,
+  "widgets": {
+    "weather": true,
+    "todos": true,
+    "notifications": true,
+    "agenda": true,
+    "system": true,
+    "github": true,
+    "rss": true,
+    "music": true,
+    "lyrics": true,
+    "clock": true
+  }
 }
 ```
 

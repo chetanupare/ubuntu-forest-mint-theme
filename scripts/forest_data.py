@@ -99,6 +99,7 @@ CONFIG_DOCS = {
     "rss_source_label": ("Label shown above the RSS feed", "e.g. Hacker News"),
     "rail_label": ("Vertical text on the left rail", "e.g. UBUNTU 26.04 LTS PERSONAL"),
     "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
+    "widgets": ("Per-widget on/off toggles", "JSON object: weather, todos, notifications, agenda, system, github, rss, music, lyrics, clock — set any to false to hide it (log out/in to apply)"),
     "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object: clock_sec, system_sec, mpris_sec, docker_sec, agenda_sec, weather_sec, github_sec, rss_sec'),
 }
 
@@ -179,7 +180,7 @@ def handle_config(cfg, action, arg):
             "ok": True,
             "key": key,
             "value": merged[key],
-            "note": "Weather, city, units, clock format and rail label apply live within seconds; Moss and monitor changes need a log out/in.",
+            "note": "Weather, city, units, clock format and rail label apply live within seconds; widget toggles, Moss and monitor changes need a log out/in.",
         }
 
     if action in ("unset", "reset"):
@@ -971,6 +972,19 @@ def _execute_ai_action(cfg, act: dict):
         handle_smarthome(cfg, "alexa_tts", arg)
     elif atype == "open_app" and arg:
         _launch_any_app(arg)
+    elif atype == "open_url" and arg:
+        link = arg if arg.startswith(("http://", "https://")) else "https://" + arg
+        subprocess.Popen(["xdg-open", link], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif atype == "open_terminal" and arg:
+        workdir = arg if arg else os.environ.get("HOME", "/")
+        for term in ("gnome-terminal", "konsole", "xfce4-terminal", "xterm"):
+            found = subprocess.run(["which", term], capture_output=True).returncode == 0
+            if found:
+                args = [term, "-w", workdir] if term == "gnome-terminal" and workdir else [term]
+                subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                break
+        else:
+            subprocess.Popen(["xterm"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif atype == "web_search" and arg:
         res = _web_search(arg)
         extra = "\n".join(
@@ -1233,7 +1247,9 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         '[[ACTION:{"type":"list_notes","arg":""}]] (list saved notes; the result is included in the reply automatically), '
         '[[ACTION:{"type":"delete_note","arg":"keyword"}]], '
         '[[ACTION:{"type":"calc","arg":"math expression like 12*7+3"}]] (the result is included in the reply automatically), '
-        '[[ACTION:{"type":"timer","arg":"seconds message"}]] (set a desktop reminder, e.g. "90 pasta ready"). '
+        '[[ACTION:{"type":"timer","arg":"seconds message"}]] (set a desktop reminder, e.g. "90 pasta ready"), '
+        '[[ACTION:{"type":"open_url","arg":"url"}]] (open a link in the browser, e.g. the top web_search result), '
+        '[[ACTION:{"type":"open_terminal","arg":"working directory or empty"}]] (open a terminal). '
         "Only include [[ACTION:...]] when the user asks to perform an action. "
         "When you use set_city or set_config, confirm the change in your reply, e.g. 'Done, city is now Delhi.'"
     )

@@ -119,6 +119,7 @@ export default class ForestMintExtension extends Extension {
 
         this._updateClock();
         this._refreshAll();
+        this._restorePendingTimers();
 
         this._addTimer(clockSec, () => {
             this._updateClock();
@@ -252,6 +253,53 @@ export default class ForestMintExtension extends Extension {
             this._showToast(`⏱ ${msg}`);
             return GLib.SOURCE_REMOVE;
         });
+        this._savePendingTimer(secs * 1000, msg);
+    }
+
+    _savePendingTimer(ms, msg) {
+        try {
+            const f = GLib.build_filenamev([
+                GLib.get_home_dir(), '.cache', 'forest-mint', 'pending_timers.json',
+            ]);
+            let list = [];
+            const c = Gio.File.new_for_path(f);
+            if (c.query_exists(null)) {
+                const [, txt] = c.load_contents(null);
+                list = JSON.parse(txt ? txt.toString() : '[]');
+            }
+            list.push({due: Date.now() + ms, msg});
+            const data = JSON.stringify(list, null, 1);
+            GLib.mkdir_with_parents(GLib.path_get_dirname(f), 0o755);
+            Gio.File.new_for_path(f).replace_contents(new GLib.Bytes(data), null, false, null, null);
+        } catch (_e) {}
+    }
+
+    _restorePendingTimers() {
+        try {
+            const f = GLib.build_filenamev([
+                GLib.get_home_dir(), '.cache', 'forest-mint', 'pending_timers.json',
+            ]);
+            const c = Gio.File.new_for_path(f);
+            if (!c.query_exists(null))
+                return;
+            const [, txt] = c.load_contents(null);
+            if (!txt)
+                return;
+            const items = JSON.parse(txt.toString());
+            const now = Date.now();
+            const live = items.filter(x => x.due > now && x.msg);
+            Gio.File.new_for_path(f).delete(null);
+            for (const t of live) {
+                const ms = Math.max(1000, t.due - now);
+                this._addTimer(1, () => {
+                    GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+                        this._showToast(`⏱ ${t.msg}`);
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
+        } catch (_e) {}
     }
 
     _showToast(text) {
@@ -359,6 +407,13 @@ export default class ForestMintExtension extends Extension {
         box.add_child(hdrRow);
         box.add_child(new St.Widget({style_class: 'fm-divider'}));
         return box;
+    }
+
+    // Per-widget on/off toggles (config.widgets); widgets stay on unless set false
+    _widgetOn(key, actor) {
+        if (actor)
+            actor.visible = ((this._cfg.widgets || {})[key]) !== false;
+        return actor;
     }
 
     _makeIconBtn(iconName, styleClass, onClick) {
@@ -2800,6 +2855,7 @@ export default class ForestMintExtension extends Extension {
         this._clockLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         box.add_child(this._dateLabel);
         box.add_child(this._clockLabel);
+        this._widgetOn('clock', box);
         this._desktopLayer.add_child(box);
     }
 
@@ -2854,6 +2910,7 @@ export default class ForestMintExtension extends Extension {
 
         this._wForecastBox = new St.BoxLayout({style_class: 'fm-row-gap-md'});
         wSec.add_child(this._wForecastBox);
+        this._widgetOn('weather', wSec);
         col.add_child(wSec);
 
         // Checklist (input hidden until + is clicked; Escape closes)
@@ -2887,6 +2944,7 @@ export default class ForestMintExtension extends Extension {
             return Clutter.EVENT_PROPAGATE;
         });
         tSec.add_child(this._todoEntry);
+        this._widgetOn('todos', tSec);
         col.add_child(tSec);
 
         this._desktopLayer.add_child(col);
@@ -2992,6 +3050,7 @@ export default class ForestMintExtension extends Extension {
         this._lyricBox.add_child(this._lyricMain);
         this._lyricBox.add_child(this._lyricTrans);
         box.add_child(this._lyricBox);
+        this._widgetOn('lyrics', this._lyricBox);
 
         const npSec = this._makeSection('NOW PLAYING', width);
         const npRow = new St.BoxLayout({style_class: 'fm-row-gap-md', y_align: Clutter.ActorAlign.CENTER});
@@ -3040,6 +3099,7 @@ export default class ForestMintExtension extends Extension {
         npRow.add_child(infoCol);
         npSec.add_child(npRow);
         box.add_child(npSec);
+        this._widgetOn('music', npSec);
 
         // Companion character/cat illustration removed (user preference: keep the music player clean)
 
@@ -3118,7 +3178,7 @@ export default class ForestMintExtension extends Extension {
             : 'media-playback-start-symbolic';
         this._trackTitle.set_text(d.title);
         this._trackArtist.set_text(d.artist || '');
-        if (d.lyric) {
+        if (d.lyric && ((this._cfg.widgets || {}).lyrics !== false)) {
             this._lyricBox.visible = true;
             this._lyricMain.set_text(d.lyric);
             this._lyricTrans.set_text(d.lyric_next || '');
@@ -3151,6 +3211,7 @@ export default class ForestMintExtension extends Extension {
         this._notifListBox = new St.BoxLayout({vertical: true, style_class: 'fm-col-gap-sm'});
         this._notifSection.add_child(this._notifListBox);
         col.add_child(this._notifSection);
+        this._widgetOn('notifications', this._notifSection);
         this._renderNotifications();
 
         // Agenda (input hidden until + is clicked)
@@ -3184,6 +3245,7 @@ export default class ForestMintExtension extends Extension {
         });
         aSec.add_child(this._agendaEntry);
         col.add_child(aSec);
+        this._widgetOn('agenda', aSec);
 
         // System meters
         const sSec = this._makeSection('SYSTEM', width, 'utilities-system-monitor-symbolic', () =>
@@ -3208,6 +3270,7 @@ export default class ForestMintExtension extends Extension {
             }
         }
         col.add_child(sSec);
+        this._widgetOn('system', sSec);
 
         this._desktopLayer.add_child(col);
     }
@@ -3379,6 +3442,7 @@ export default class ForestMintExtension extends Extension {
         this._ghBody = new St.BoxLayout({style_class: 'fm-row-gap-lg'});
         gSec.add_child(this._ghBody);
         col.add_child(gSec);
+        this._widgetOn('github', gSec);
 
         const nSec = this._makeSection('TECH NEWS • DEVELOPMENT', width, 'view-refresh-symbolic', () =>
             this._runHelper('rss', d => this._renderRss(d))
@@ -3386,6 +3450,7 @@ export default class ForestMintExtension extends Extension {
         this._rssBody = new St.BoxLayout({vertical: true, style_class: 'fm-col-gap-sm'});
         nSec.add_child(this._rssBody);
         col.add_child(nSec);
+        this._widgetOn('rss', nSec);
 
         this._desktopLayer.add_child(col);
     }

@@ -25,5 +25,17 @@
     "agenda_sec": 60,
     "github_sec": 1800,
     "rss_sec": 1800
+  },
+  "widgets": {
+    "weather": true,
+    "todos": true,
+    "notifications": true,
+    "agenda": true,
+    "system": true,
+    "github": true,
+    "rss": true,
+    "music": true,
+    "lyrics": true,
+    "clock": true
   }
 }
