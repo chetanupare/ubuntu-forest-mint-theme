@@ -84,6 +84,16 @@ All personal settings live in `~/.config/forest-mint/config.json`:
   "rss_url": "https://hnrss.org/frontpage",
   "rss_source_label": "Hacker News",
   "rail_label": "UBUNTU 26.04 LTS PERSONAL",
+  "refresh_intervals": {
+    "clock_sec": 1,
+    "system_sec": 2,
+    "mpris_sec": 2,
+    "docker_sec": 15,
+    "agenda_sec": 60,
+    "weather_sec": 900,
+    "github_sec": 1800,
+    "rss_sec": 1800
+  },
   "moss_enabled": true
 }
 ```

@@ -91,11 +91,14 @@ CONFIG_DOCS = {
     "freellm_voice": ("Text-to-speech voice", "e.g. alloy"),
     "ha_url": ("Home Assistant URL", "default http://127.0.0.1:8123"),
     "ha_token": ("Home Assistant long-lived token", "stored in plaintext, keep screenshots clean"),
+    "matter_hub_url": ("Alexa Matter bridge URL", "default http://127.0.0.1:8482"),
+    "bt_speaker_mac": ("Bluetooth speaker MAC address", "found in bluetoothctl devices"),
+    "bt_speaker_name": ("Bluetooth speaker display name", "e.g. Aavante Bar 1190"),
     "rss_url": ("RSS feed URL", "e.g. https://hnrss.org/frontpage"),
     "rss_source_label": ("Label shown above the RSS feed", "e.g. Hacker News"),
     "rail_label": ("Vertical text on the left rail", "e.g. UBUNTU 26.04 LTS PERSONAL"),
     "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
-    "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object, e.g. {"system_sec": 2}'),
+    "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object: clock_sec, system_sec, mpris_sec, docker_sec, agenda_sec, weather_sec, github_sec, rss_sec'),
 }
 
 

@@ -101,15 +101,23 @@ export default class ForestMintExtension extends Extension {
             ]);
         }
 
-        // 5. Start periodic updates
+        // 5. Start periodic updates (intervals from config.refresh_intervals)
+        const ri = this._cfg.refresh_intervals || {};
+        const clockSec = Math.max(1, ri.clock_sec || 1);
+        const liveSec = Math.max(1, ri.system_sec || ri.mpris_sec || 2);
+        const dockerSec = Math.max(10, ri.docker_sec || 15);
+        const agendaSec = Math.max(10, ri.agenda_sec || 60);
+        const weatherSec = Math.max(60, ri.weather_sec || 900);
+        const feedSec = Math.max(60, ri.github_sec || ri.rss_sec || 1800);
+
         this._updateClock();
         this._refreshAll();
 
-        this._addTimer(1, () => {
+        this._addTimer(clockSec, () => {
             this._updateClock();
             return GLib.SOURCE_CONTINUE;
         });
-        this._addTimer(2, () => {
+        this._addTimer(liveSec, () => {
             // One helper spawn per tick serves both the system meters and the player
             this._runHelper('live', data => {
                 if (data) {
@@ -119,20 +127,20 @@ export default class ForestMintExtension extends Extension {
             });
             return GLib.SOURCE_CONTINUE;
         });
-        this._addTimer(15, () => {
+        this._addTimer(dockerSec, () => {
             if (this._dockerMenu?.visible)
                 this._runHelper('docker', data => this._renderDocker(data));
             return GLib.SOURCE_CONTINUE;
         });
-        this._addTimer(60, () => {
+        this._addTimer(agendaSec, () => {
             this._runHelper('agenda', data => this._renderAgenda(data));
             return GLib.SOURCE_CONTINUE;
         });
-        this._addTimer(900, () => {
+        this._addTimer(weatherSec, () => {
             this._runHelper('weather', data => this._renderWeather(data));
             return GLib.SOURCE_CONTINUE;
         });
-        this._addTimer(1800, () => {
+        this._addTimer(feedSec, () => {
             this._runHelper('github', data => this._renderGithub(data));
             this._runHelper('rss', data => this._renderRss(data));
             return GLib.SOURCE_CONTINUE;

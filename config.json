@@ -20,6 +20,7 @@
     "clock_sec": 1,
     "system_sec": 2,
     "mpris_sec": 2,
+    "docker_sec": 15,
     "weather_sec": 900,
     "agenda_sec": 60,
     "github_sec": 1800,

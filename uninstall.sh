@@ -6,7 +6,7 @@ EXT_DST="$HOME/.local/share/gnome-shell/extensions/$EXT_UUID"
 BACKUP_FILE="$HOME/.local/share/forest-mint-backup/gsettings.env"
 
 gnome-extensions disable "$EXT_UUID" 2>/dev/null || true
-rm -rf "$EXT_DST" "$HOME/.local/bin/forest_data.py" "$HOME/.local/share/forest-mint" "$HOME/.cache/forest-mint"
+rm -rf "$EXT_DST" "$HOME/.local/bin/forest_data.py" "$HOME/.local/bin/moss.py" "$HOME/.local/bin/forest-mint-moss" "$HOME/.local/share/forest-mint" "$HOME/.cache/forest-mint"
 rm -f "$HOME/.config/autostart/forest-mint-enable.desktop"
 
 if [[ -f "$BACKUP_FILE" ]]; then
