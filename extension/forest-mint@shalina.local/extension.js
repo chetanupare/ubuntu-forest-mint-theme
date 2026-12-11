@@ -178,6 +178,15 @@ export default class ForestMintExtension extends Extension {
             GLib.Source.remove(this._cfgReloadTimer);
             this._cfgReloadTimer = null;
         }
+        if (this._timerId) {
+            GLib.Source.remove(this._timerId);
+            this._timerId = null;
+        }
+        if (this._toast) {
+            try { Main.layoutManager.removeChrome(this._toast); } catch (_e) {}
+            this._toast.destroy();
+            this._toast = null;
+        }
 
         for (const [obj, sigId] of this._signals) {
             try {
@@ -231,6 +240,41 @@ export default class ForestMintExtension extends Extension {
                 this._railLabel.text = this._cfg.rail_label || 'UBUNTU 26.04 LTS PERSONAL';
             // Clock format applies on the next tick; weather unit on the next fetch
             this._runHelper('weather', d => this._renderWeather(d));
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _setDesktopTimer(secs, msg) {
+        if (this._timerId)
+            GLib.Source.remove(this._timerId);
+        this._timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, secs * 1000, () => {
+            this._timerId = null;
+            this._showToast(`⏱ ${msg}`);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _showToast(text) {
+        if (this._toast) {
+            this._toast.destroy();
+            this._toast = null;
+        }
+        const m = global.display.get_monitor(0);
+        const lbl = new St.Label({text, style_class: 'fm-toast'});
+        this._toast = new St.BoxLayout({
+            x: m.x + m.width / 2 - 120,
+            y: m.y + m.height - 60,
+            width: 240,
+        });
+        this._toast.add_child(lbl);
+        Main.layoutManager.addChrome(this._toast, {});
+        this._toast.show();
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 5000, () => {
+            if (this._toast) {
+                Main.layoutManager.removeChrome(this._toast);
+                this._toast.destroy();
+                this._toast = null;
+            }
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -2481,8 +2525,11 @@ export default class ForestMintExtension extends Extension {
         }
         if (d.ui_action) {
             const [kind, val] = d.ui_action.split(':', 2);
-            const sa = SystemActions.getDefault();
-            if (kind === 'ui_action') {
+            if (kind === 'timer') {
+                const secs = Math.max(5, parseInt(val.split(' ')[0], 10) || 0);
+                const msg = (val.split(' ').slice(1).join(' ')) || 'Reminder';
+                this._setDesktopTimer(secs, msg);
+            } else if (kind === 'ui_action') {
                 if (val === 'overview') Main.overview.toggle();
                 else if (val === 'app_drawer') Main.overview.showApps();
                 else if (val === 'show_desktop') this._toggleShowDesktop();
@@ -2492,6 +2539,7 @@ export default class ForestMintExtension extends Extension {
                     if (ws) ws.activate(global.get_current_time());
                 }
             } else if (kind === 'power_action') {
+                const sa = SystemActions.getDefault();
                 if (val === 'lock') sa.activateLockScreen();
                 else if (val === 'logout') sa.activateLogout();
                 else if (val === 'suspend') sa.activateSuspend();

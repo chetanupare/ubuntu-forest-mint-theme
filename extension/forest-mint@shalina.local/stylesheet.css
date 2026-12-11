@@ -624,3 +624,14 @@
 .fm-rail-bat-lbl.fm-bat-charging {
     color: #7ad18a;
 }
+
+.fm-toast {
+    padding: 8px 16px;
+    background-color: rgba(28, 58, 50, 0.92);
+    border-radius: 8px;
+}
+
+.fm-toast label {
+    color: #cfe8dd;
+    font-size: 15px;
+}

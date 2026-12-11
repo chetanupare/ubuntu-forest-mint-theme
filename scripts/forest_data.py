@@ -84,6 +84,7 @@ CONFIG_DOCS = {
     "preferred_monitor": ("Monitor that hosts the desktop widgets", '"primary" or a number (0, 1, ...)'),
     "calendar_ics": ("Path to your calendar file", "ICS format"),
     "todos_file": ("Path to the to-do list file", "JSON"),
+    "notes_file": ("Path to the quick-notes file (Moss 'remember this' notes)", "JSON"),
     "github_username": ("GitHub user for the contributions widget", "e.g. chetanupare"),
     "freellm_url": ("FreeLLM AI API base URL", "default http://127.0.0.1:3001"),
     "freellm_api_key": ("FreeLLM API key", "stored in plaintext, keep screenshots clean"),
@@ -873,6 +874,7 @@ def _execute_ai_action(cfg, act: dict):
     arg = (act.get("arg") or "").strip()
     refresh = []
     ui_action = ""
+    extra = None
     if atype == "add_event" and arg:
         handle_agenda(cfg, "add", arg)
         refresh.append("agenda")
@@ -969,11 +971,101 @@ def _execute_ai_action(cfg, act: dict):
         handle_smarthome(cfg, "alexa_tts", arg)
     elif atype == "open_app" and arg:
         _launch_any_app(arg)
+    elif atype == "web_search" and arg:
+        res = _web_search(arg)
+        extra = "\n".join(
+            f"{i+1}. {r['title']} — {r['url']}" for i, r in enumerate(res[:4])
+        ) or "No results found."
+    elif atype == "note" and arg:
+        _notes_action(cfg, "add", arg)
+        refresh.append("notes")
+    elif atype == "list_notes":
+        _notes_action(cfg, "list", arg)
+        refresh.append("notes")
+        p = Path(os.path.expanduser(cfg.get("notes_file", "~/.config/forest-mint/notes.json")))
+        items = read_json(p) or []
+        texts = [i["text"] for i in items][-8:]
+        extra = "Saved notes: " + ("; ".join(texts) if texts else "(none)")
+    elif atype == "delete_note" and arg:
+        _notes_action(cfg, "delete", arg)
+        refresh.append("notes")
+    elif atype == "calc" and arg:
+        val = _safe_calc(arg)
+        extra = f"Result: {val}"
+    elif atype == "timer" and arg:
+        ui_action = f"timer:{arg}"
     elif atype == "settings_panel" and arg:
         subprocess.Popen(["gnome-control-center", arg.lower()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif atype in ("power_action", "ui_action") and arg:
         ui_action = f"{atype}:{arg.lower()}"
-    return refresh, ui_action
+    return refresh, ui_action, extra, extra
+
+
+def _safe_calc(expr: str):
+    """Evaluate a math expression safely (no imports, no attribute access)."""
+    import ast
+    import operator as op
+    allowed = {
+        ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul,
+        ast.Div: op.truediv, ast.FloorDiv: op.floordiv,
+        ast.Mod: op.mod, ast.Pow: op.pow, ast.USub: op.neg, ast.UAdd: op.pos,
+    }
+    node = ast.parse(expr, mode="eval")
+
+    def ev(n):
+        if isinstance(n, ast.Constant):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in allowed:
+            return allowed[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp) and type(n.op) in allowed:
+            return allowed[type(n.op)](ev(n.operand))
+        raise ValueError("Unsupported expression")
+
+    try:
+        return ev(node.body)
+    except ZeroDivisionError:
+        return "divided by zero"
+    except Exception:
+        return f"could not evaluate '{expr}'"
+
+
+def _notes_action(cfg, action, arg):
+    """Store quick notes (keyword reminders, ideas, anything Moss is told to remember)."""
+    p = Path(os.path.expanduser(cfg.get("notes_file", "~/.config/forest-mint/notes.json")))
+    items = read_json(p) or []
+    if action == "add" and arg:
+        items.append({"id": int(time.time() * 1000), "text": arg})
+        write_json(p, items)
+    elif action == "delete":
+        items = [i for i in items if arg.lower() not in i.get("text", "").lower()]
+        write_json(p, items)
+    return {"ok": True, "notes": [i["text"] for i in items][-6:]}
+
+
+def _web_search(query: str, results=5):
+    """DuckDuckGo lite search, no API key. Returns [{title, url, snippet}]."""
+    import html as _html
+    import re
+    from urllib.parse import unquote
+    url = "https://lite.duckduckgo.com/lite/?q=" + urllib.parse.quote_plus(query)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            body = r.read().decode("utf-8", "replace")
+    except Exception:
+        return []
+    out = []
+    for m in list(re.finditer(
+        r'<a[^>]*rel="nofollow"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', body
+    ))[:results]:
+        link, title = m.group(1), _html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))
+        dm = re.search(r"uddg=([^&]+)", link)
+        if dm:
+            link = unquote(dm.group(1))
+        elif link.startswith("//"):
+            link = "https:" + link
+        out.append({"title": title.strip(), "url": link, "snippet": ""})
+    return out
 
 
 def _build_desktop_context(cfg) -> str:
@@ -1135,7 +1227,13 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         '[[ACTION:{"type":"set_config","arg":"key=value"}]] (use for other settings: weather_unit=celsius|fahrenheit, clock_24h=true|false, moss_enabled=true|false, github_username, rss_url, rss_source_label, rail_label; NEVER for freellm_api_key or ha_token), '
         '[[ACTION:{"type":"docker_action","arg":"start|stop|restart container_name"}]], '
         '[[ACTION:{"type":"smarthome_toggle","arg":"entity_id"}]], '
-        '[[ACTION:{"type":"alexa_announce","arg":"message to speak on Echo Dot"}]]. '
+        '[[ACTION:{"type":"alexa_announce","arg":"message to speak on Echo Dot"}]], '
+        '[[ACTION:{"type":"web_search","arg":"search query"}]] (DuckDuckGo web search; the results are included in the reply automatically), '
+        '[[ACTION:{"type":"note","arg":"text to remember"}]] (store a quick note on this desktop), '
+        '[[ACTION:{"type":"list_notes","arg":""}]] (list saved notes; the result is included in the reply automatically), '
+        '[[ACTION:{"type":"delete_note","arg":"keyword"}]], '
+        '[[ACTION:{"type":"calc","arg":"math expression like 12*7+3"}]] (the result is included in the reply automatically), '
+        '[[ACTION:{"type":"timer","arg":"seconds message"}]] (set a desktop reminder, e.g. "90 pasta ready"). '
         "Only include [[ACTION:...]] when the user asks to perform an action. "
         "When you use set_city or set_config, confirm the change in your reply, e.g. 'Done, city is now Delhi.'"
     )
@@ -1152,12 +1250,32 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         refresh = []
         ui_action = ""
         m = re.search(r"\[\[ACTION:(\{.*?\})\]\]", raw_reply, re.S)
+        extra = None
         if m:
             try:
-                refresh, ui_action = _execute_ai_action(cfg, json.loads(m.group(1)))
+                refresh, ui_action, extra = _execute_ai_action(cfg, json.loads(m.group(1)))
             except Exception:
                 pass
             raw_reply = raw_reply[: m.start()].strip()
+        if extra:
+            try:
+                follow = json.dumps({
+                    "model": cfg.get("freellm_model", "auto"),
+                    "messages": [
+                        {"role": "system", "content": "You are Moss. Answer in 1-2 sentences using ONLY these tool results:"},
+                        {"role": "user", "content": f"Results:\n{extra}\nOriginal request: {prompt}"},
+                    ],
+                }).encode("utf-8")
+                req2 = urllib.request.Request(f"{base}/v1/chat/completions", data=follow, headers=hdrs, method="POST")
+                with urllib.request.urlopen(req2, timeout=25) as r:
+                    resp2 = json.loads(r.read().decode("utf-8"))
+                follow_reply = resp2["choices"][0]["message"]["content"].strip()
+                fm = re.search(r"\[\[MOOD:([a-zA-Z]+)\]\]", follow_reply)
+                if fm:
+                    follow_reply = (follow_reply[: fm.start()] + follow_reply[fm.end():]).strip()
+                raw_reply = follow_reply
+            except Exception:
+                raw_reply = (raw_reply + " " if raw_reply else "") + extra
         mood = "cheer"
         mm = re.search(r"\[\[MOOD:([a-zA-Z]+)\]\]", raw_reply)
         if mm:
