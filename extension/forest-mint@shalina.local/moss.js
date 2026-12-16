@@ -1304,9 +1304,15 @@ export class MossMixin {
             this._mossLine(cr, ox, oy, ex - 4.2, ey + 1.0, ex - 2.2, ey + 1.0, '#241916', 0.8);
             this._mossLine(cr, ox, oy, ex + 2.2, ey + 1.0, ex + 4.2, ey + 1.0, '#241916', 0.8);
         } else {
-            for (const side of [-3.6, 2.2]) {
-                this._mossCell(cr, ox, oy, ex + side, ey - 0.3, 1.8, 2.6, '#241916');
-                this._mossCell(cr, ox, oy, ex + side + 0.2, ey - 0.1, 0.7, 0.7, '#fff7f2');
+            const isBlink = !this._mossReduced && m.mood === 'calm' && (now % 6.2) < 0.14;
+            if (isBlink) {
+                this._mossLine(cr, ox, oy, ex - 4.2, ey + 1.0, ex - 2.2, ey + 1.0, '#241916', 0.85);
+                this._mossLine(cr, ox, oy, ex + 2.2, ey + 1.0, ex + 4.2, ey + 1.0, '#241916', 0.85);
+            } else {
+                for (const side of [-3.6, 2.2]) {
+                    this._mossCell(cr, ox, oy, ex + side, ey - 0.3, 1.8, 2.6, '#241916');
+                    this._mossCell(cr, ox, oy, ex + side + 0.2, ey - 0.1, 0.7, 0.7, '#fff7f2');
+                }
             }
             if (m.mood === 'thinking') {
                 this._mossLine(cr, ox, oy, ex - 4.0, ey - 1.1, ex - 1.8, ey - 0.8, '#241916', 0.7);

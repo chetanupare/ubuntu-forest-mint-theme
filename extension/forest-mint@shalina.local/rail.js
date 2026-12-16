@@ -145,6 +145,22 @@ export class RailMixin {
         this._widgetOn('ai', this._railAiBtn);
         this._leftRail.add_child(this._railAiBtn);
 
+        // Quick Media Play/Pause
+        this._railMediaIcon = new St.Icon({ icon_name: 'media-playback-start-symbolic', icon_size: 17 });
+        this._railMediaBtn = new St.Button({
+            style_class: 'fm-rail-btn',
+            x_align: Clutter.ActorAlign.CENTER,
+            child: this._railMediaIcon,
+        });
+        this._railMediaBtn.connect('clicked', () => {
+            if (!this._isPlaying && this._lastTrackQuery)
+                this._runHelper('mpris-action', () => { }, ['--action', 'PlayLast', '--arg', this._lastTrackQuery]);
+            else
+                this._runHelper('mpris-action', () => { }, ['--action', 'PlayPause']);
+        });
+        this._widgetOn('music', this._railMediaBtn);
+        this._leftRail.add_child(this._railMediaBtn);
+
         // Notifications & Quick Settings
         this._leftRail.add_child(
             this._makeIconBtn('notifications-symbolic', 'fm-rail-btn', () =>

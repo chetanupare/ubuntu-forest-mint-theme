@@ -327,9 +327,12 @@ export class WidgetsMixin {
         this._focusSecs = focusMin * 60;
         this._focusMode = 'focus';
         this._focusRunning = false;
+        this._focusCountToday = 0;
+        this._focusCountDate = new Date().toDateString();
         const fSec = this._makeSection('FOCUS TIMER', width, 'view-refresh-symbolic', () => this._resetFocusTimer());
         const fRow = new St.BoxLayout({ style_class: 'fm-row-gap-md', y_align: Clutter.ActorAlign.CENTER });
         this._focusLbl = new St.Label({ text: this._fmtTime(this._focusSecs), style_class: 'fm-agenda-time', x_expand: true });
+        this._focusCountLbl = new St.Label({ text: '', style_class: 'fm-muted-note', visible: false, y_align: Clutter.ActorAlign.CENTER });
         this._focusModeBtn = new St.Button({
             label: 'Focus',
             style_class: 'fm-media-btn',
@@ -345,6 +348,7 @@ export class WidgetsMixin {
         const fPlayBtn = new St.Button({ style_class: 'fm-media-btn', reactive: true, child: this._focusPlayIcon });
         fPlayBtn.connect('clicked', () => this._toggleFocusTimer());
         fRow.add_child(this._focusLbl);
+        fRow.add_child(this._focusCountLbl);
         fRow.add_child(this._focusModeBtn);
         fRow.add_child(fPlayBtn);
         fSec.add_child(fRow);
@@ -393,6 +397,7 @@ export class WidgetsMixin {
         if (!d || !d.playing) {
             this._isPlaying = false;
             this._playIcon.icon_name = 'media-playback-start-symbolic';
+            if (this._railMediaIcon) this._railMediaIcon.icon_name = 'media-playback-start-symbolic';
             this._lyricBox.visible = false;
             this._liveBadge.visible = false;
             const lt = d?.last_track;
@@ -441,6 +446,8 @@ export class WidgetsMixin {
         this._playIcon.icon_name = this._isPlaying
             ? 'media-playback-pause-symbolic'
             : 'media-playback-start-symbolic';
+        if (this._railMediaIcon)
+            this._railMediaIcon.icon_name = this._playIcon.icon_name;
         this._trackTitle.set_text(d.title);
         this._trackArtist.set_text(d.artist || '');
         if (this._albumArt) {
@@ -935,6 +942,18 @@ export class WidgetsMixin {
                     try { GLib.spawn_command_line_async('canberra-gtk-play -i complete -d "Forest Mint Focus"'); } catch (_e) { }
                 }
                 const wasFocus = this._focusMode === 'focus';
+                if (wasFocus) {
+                    const todayStr = new Date().toDateString();
+                    if (this._focusCountDate !== todayStr) {
+                        this._focusCountDate = todayStr;
+                        this._focusCountToday = 0;
+                    }
+                    this._focusCountToday = (this._focusCountToday || 0) + 1;
+                    if (this._focusCountLbl) {
+                        this._focusCountLbl.set_text(`×${this._focusCountToday}`);
+                        this._focusCountLbl.visible = true;
+                    }
+                }
                 this._showToast(wasFocus ? 'Focus session complete!' : 'Break complete!');
                 if (this._moss) {
                     this._moss.confetti_until = (GLib.get_monotonic_time() / 1000000.0) + 2.0;

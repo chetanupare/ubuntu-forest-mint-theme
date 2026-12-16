@@ -161,7 +161,13 @@ Every option above can be changed from one command, no manual JSON editing:
 ~/.local/bin/forest_data.py config --action open
 ```
 
-All widget toggles (`widgets.*`), `moss_enabled`, `moss_keep_running_on_lock`, weather, city, units, clock format, and rail label apply live within seconds of saving `config.json`—or directly via the left-rail **Widgets** menu (`view-grid-symbolic`) and `gnome-extensions prefs forest-mint@shalina.local`. Monitor changes still need a log out/in. Secrets are masked when you list or get them.
+All widget toggles (`widgets.*`), `moss_enabled`, `moss_keep_running_on_lock`, weather, city, units, clock format, and rail label apply live within seconds of saving `config.json`—or directly via the left-rail **Widgets** menu (`view-grid-symbolic`) and the 4-tab `gnome-extensions prefs forest-mint@shalina.local` window (**General**, **Moss**, **Widgets**, **Integrations**). Monitor or rail-position changes reload the HUD automatically. Secrets are masked when you list or get them.
+
+To update extension files and helpers after pulling changes without touching your config or backups:
+
+```bash
+./install.sh --update
+```
 
 ### Toggle Moss Independently
 

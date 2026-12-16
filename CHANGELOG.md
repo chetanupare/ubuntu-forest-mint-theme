@@ -2,6 +2,12 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.8.0
+- Focus Timer daily completed session counter (`×N` badge)
+- Left-rail quick Play/Pause button synced with Now Playing MPRIS state
+- Moss natural periodic eye blink when calm and awake
+- Updated `README.md` for `--update` and 4-tab Preferences
+
 ## v1.7.0
 - 5-bar animated mini equalizer in Now Playing while music is playing
 - Checklist `pin` (star to top) and `clear_done` (clear completed) actions
