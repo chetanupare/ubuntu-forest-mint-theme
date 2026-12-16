@@ -22,18 +22,6 @@ function applyMixin(targetProto, MixinClass) {
     Object.defineProperties(targetProto, descs);
 }
 
-const MONTHS_EN = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-];
-const MONTHS_SHORT_EN = [
-    'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
-    'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
-];
-const DAYS_EN = [
-    'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
-];
-
 export default class ForestMintExtension extends Extension {
     enable() {
         this._timers = [];
