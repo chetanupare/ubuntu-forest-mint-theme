@@ -95,17 +95,22 @@ All personal settings live in `~/.config/forest-mint/config.json`:
     "rss_sec": 1800
   },
   "moss_enabled": true,
+  "moss_keep_running_on_lock": false,
   "widgets": {
+    "clock": true,
     "weather": true,
     "todos": true,
+    "music": true,
+    "lyrics": true,
     "notifications": true,
     "agenda": true,
     "system": true,
     "github": true,
     "rss": true,
-    "music": true,
-    "lyrics": true,
-    "clock": true
+    "docker": true,
+    "smarthome": true,
+    "ai": true,
+    "moss": true
   }
 }
 ```
@@ -137,7 +142,7 @@ Every option above can be changed from one command, no manual JSON editing:
 ~/.local/bin/forest_data.py config --action open
 ```
 
-Weather, city, units, clock format and rail label apply live within seconds of saving `config.json`; Moss and monitor changes still need a log out/in. Secrets are masked when you list or get them.
+All widget toggles (`widgets.*`), `moss_enabled`, `moss_keep_running_on_lock`, weather, city, units, clock format, and rail label apply live within seconds of saving `config.json`—or directly via the left-rail **Widgets** menu (`view-grid-symbolic`) and `gnome-extensions prefs forest-mint@shalina.local`. Monitor changes still need a log out/in. Secrets are masked when you list or get them.
 
 ### Toggle Moss Independently
 
