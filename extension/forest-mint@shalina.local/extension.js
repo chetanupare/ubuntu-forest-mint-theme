@@ -128,35 +128,44 @@ export default class ForestMintExtension extends Extension {
         this._restorePendingTimers();
 
         this._addTimer(clockSec, () => {
-            this._updateClock();
+            if (!this._isLocked())
+                this._updateClock();
             return GLib.SOURCE_CONTINUE;
         });
         this._addTimer(liveSec, () => {
+            if (this._isLocked() || (!this._isWidgetEnabled('system') && !this._isWidgetEnabled('music')))
+                return GLib.SOURCE_CONTINUE;
             // One helper spawn per tick serves both the system meters and the player
             this._runHelper('live', data => {
                 if (data) {
-                    this._renderSystem(data.system);
-                    this._renderMpris(data.mpris);
+                    if (this._isWidgetEnabled('system')) this._renderSystem(data.system);
+                    if (this._isWidgetEnabled('music')) this._renderMpris(data.mpris);
                 }
             });
             return GLib.SOURCE_CONTINUE;
         });
         this._addTimer(dockerSec, () => {
-            if (this._dockerMenu?.visible)
+            if (!this._isLocked() && this._isWidgetEnabled('docker') && this._dockerMenu?.visible)
                 this._runHelper('docker', data => this._renderDocker(data));
             return GLib.SOURCE_CONTINUE;
         });
         this._addTimer(agendaSec, () => {
-            this._runHelper('agenda', data => this._renderAgenda(data));
+            if (!this._isLocked() && this._isWidgetEnabled('agenda'))
+                this._runHelper('agenda', data => this._renderAgenda(data));
             return GLib.SOURCE_CONTINUE;
         });
         this._addTimer(weatherSec, () => {
-            this._runHelper('weather', data => this._renderWeather(data));
+            if (!this._isLocked() && this._isWidgetEnabled('weather'))
+                this._runHelper('weather', data => this._renderWeather(data));
             return GLib.SOURCE_CONTINUE;
         });
         this._addTimer(feedSec, () => {
-            this._runHelper('github', data => this._renderGithub(data));
-            this._runHelper('rss', data => this._renderRss(data));
+            if (this._isLocked())
+                return GLib.SOURCE_CONTINUE;
+            if (this._isWidgetEnabled('github'))
+                this._runHelper('github', data => this._renderGithub(data));
+            if (this._isWidgetEnabled('rss'))
+                this._runHelper('rss', data => this._renderRss(data));
             return GLib.SOURCE_CONTINUE;
         });
     }
@@ -385,19 +394,33 @@ export default class ForestMintExtension extends Extension {
         }
     }
 
+    _isLocked() {
+        return Main.sessionMode?.currentMode === 'unlock-dialog';
+    }
+
     _refreshAll() {
-        this._runHelper('weather', d => this._renderWeather(d));
-        this._runHelper('todos', d => this._renderTodos(d));
-        this._runHelper('live', d => {
-            if (d) {
-                this._renderSystem(d.system);
-                this._renderMpris(d.mpris);
-            }
-        });
-        this._runHelper('agenda', d => this._renderAgenda(d));
-        this._runHelper('github', d => this._renderGithub(d));
-        this._runHelper('rss', d => this._renderRss(d));
-        this._runHelper('ai', d => this._renderAiHistory(d?.history || []), ['--action', 'history']);
+        if (this._isLocked())
+            return;
+        if (this._isWidgetEnabled('weather'))
+            this._runHelper('weather', d => this._renderWeather(d));
+        if (this._isWidgetEnabled('todos'))
+            this._runHelper('todos', d => this._renderTodos(d));
+        if (this._isWidgetEnabled('system') || this._isWidgetEnabled('music')) {
+            this._runHelper('live', d => {
+                if (d) {
+                    if (this._isWidgetEnabled('system')) this._renderSystem(d.system);
+                    if (this._isWidgetEnabled('music')) this._renderMpris(d.mpris);
+                }
+            });
+        }
+        if (this._isWidgetEnabled('agenda'))
+            this._runHelper('agenda', d => this._renderAgenda(d));
+        if (this._isWidgetEnabled('github'))
+            this._runHelper('github', d => this._renderGithub(d));
+        if (this._isWidgetEnabled('rss'))
+            this._runHelper('rss', d => this._renderRss(d));
+        if (this._isWidgetEnabled('ai'))
+            this._runHelper('ai', d => this._renderAiHistory(d?.history || []), ['--action', 'history']);
         this._runHelper('control', d => this._renderControls(d), ['--action', 'status']);
     }
 
@@ -735,7 +758,7 @@ export default class ForestMintExtension extends Extension {
             return;
         }
         const menuW = 220;
-        const menuH = 440;
+        const menuH = 472;
         this._widgetsMenu = new St.BoxLayout({
             vertical: true,
             style_class: 'fm-power-menu',
@@ -794,6 +817,26 @@ export default class ForestMintExtension extends Extension {
             });
             this._widgetsMenu.add_child(btn);
         }
+
+        const enableAllBtn = new St.Button({
+            label: 'Enable all',
+            style_class: 'fm-power-item',
+            reactive: true,
+            x_align: Clutter.ActorAlign.START,
+        });
+        enableAllBtn.connect('clicked', () => {
+            try {
+                const cfg = this._loadConfig();
+                cfg.widgets = cfg.widgets || {};
+                for (const [key] of defs) cfg.widgets[key] = true;
+                cfg.moss_enabled = true;
+                GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
+                this._cfg = cfg;
+            } catch (_e) {}
+            this._applyWidgetVisibility();
+            this._renderWidgetsMenu();
+        });
+        this._widgetsMenu.add_child(enableAllBtn);
     }
 
     _toggleSmartHomeMenu(monitor, railW) {
@@ -1443,16 +1486,45 @@ export default class ForestMintExtension extends Extension {
         this._startMossTimer();
     }
 
+    _mossTickIntervalMs(m, now) {
+        if (!m) return 160;
+        const active = (
+            m.dragging ||
+            m.airborne ||
+            m.cursor_mode !== 'none' ||
+            m.roam_target !== null ||
+            now < m.hop_until ||
+            now < m.cheer_until ||
+            now < m.land_until ||
+            now < m.glance_until ||
+            now < m.confetti_until ||
+            now < m.firefly_until ||
+            m.rub_heat > 0.05
+        );
+        if (active) return 50;
+        if (m.sleeping) return 500;
+        return 160;
+    }
+
     _startMossTimer() {
         if (this._mossTimer || !this._mossArea || !this._mossEnabled)
             return;
-        let lastTick = GLib.get_monotonic_time() / 1000000.0;
-        this._mossTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
-            if (!this._mossArea || !this._mossArea.visible)
-                return GLib.SOURCE_CONTINUE;
+        this._mossLastTick = GLib.get_monotonic_time() / 1000000.0;
+        this._scheduleMossTick(50);
+    }
+
+    _scheduleMossTick(delayMs) {
+        this._mossTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delayMs, () => {
+            this._mossTimer = null;
+            if (!this._mossArea || !this._mossEnabled)
+                return GLib.SOURCE_REMOVE;
+            if (!this._mossArea.visible) {
+                this._scheduleMossTick(500);
+                return GLib.SOURCE_REMOVE;
+            }
             const now = GLib.get_monotonic_time() / 1000000.0;
-            const dt = Math.min(0.12, Math.max(0.01, now - lastTick));
-            lastTick = now;
+            const dt = Math.min(0.12, Math.max(0.01, now - (this._mossLastTick || now)));
+            this._mossLastTick = now;
             const m = this._moss;
             if (this._aiActiveReq !== null || this._aiRecording) {
                 m.last = now;  // ongoing chat activity keeps Moss awake
@@ -1460,7 +1532,8 @@ export default class ForestMintExtension extends Extension {
             this._mossTick(dt, now, m);
             this._mossMood = m.mood;
             this._mossArea.queue_repaint();
-            return GLib.SOURCE_CONTINUE;
+            this._scheduleMossTick(this._mossTickIntervalMs(m, now));
+            return GLib.SOURCE_REMOVE;
         });
     }
 
@@ -1472,15 +1545,22 @@ export default class ForestMintExtension extends Extension {
     }
 
     _onSessionModeChanged() {
-        const locked = Main.sessionMode?.currentMode === 'unlock-dialog';
+        const locked = this._isLocked();
+        if (this._leftRail)
+            this._leftRail.visible = !locked;
         if (locked) {
+            this._hideAllMenus();
+            if (this._aiBox)
+                this._aiBox.visible = false;
             if (this._mossKeepRunningOnLock && this._mossEnabled) {
                 this._startMossTimer();
             } else {
                 this._stopMossTimer();
             }
-        } else if (this._mossEnabled) {
-            this._startMossTimer();
+        } else {
+            if (this._mossEnabled)
+                this._startMossTimer();
+            this._updateClock();
         }
     }
 
