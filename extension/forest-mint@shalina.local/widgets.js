@@ -554,10 +554,11 @@ export class WidgetsMixin {
         for (const [key, label] of [['cpu', 'CPU'], ['mem', 'Memory'], ['gpu', 'GPU'], ['disk', 'Disk'], ['net', 'Network'], ['battery', 'Battery']]) {
             const row = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER, visible: key !== 'gpu' });
             const lbl = new St.Label({ text: label, style_class: 'fm-sys-label' });
-            const track = new St.Widget({ style_class: 'fm-meter-track', width: 195, y_align: Clutter.ActorAlign.CENTER });
+            const track = new St.Widget({ style_class: 'fm-meter-track', width: 185, y_align: Clutter.ActorAlign.CENTER });
             const fill = new St.Widget({ style_class: 'fm-meter-fill', width: 0 });
             track.add_child(fill);
             const val = new St.Label({ text: '0 %', style_class: 'fm-sys-val' });
+            val.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
             row.add_child(lbl);
             row.add_child(track);
             row.add_child(val);
@@ -568,7 +569,7 @@ export class WidgetsMixin {
                 sSec.add_child(this._netSubLbl);
             }
         }
-        this._sysTempLbl = new St.Label({ text: '', style_class: 'fm-net-sub', visible: false });
+        this._sysTempLbl = new St.Label({ text: '', style_class: 'fm-muted-note', visible: false, x_align: Clutter.ActorAlign.START });
         sSec.add_child(this._sysTempLbl);
         col.add_child(sSec);
         this._widgetOn('system', sSec);
@@ -709,15 +710,15 @@ export class WidgetsMixin {
         if (!d) return;
         for (const k of ['cpu', 'mem', 'disk', 'net']) {
             const pct = Math.max(0, Math.min(100, d[k] || 0));
-            this._sysMeters[k].fill.width = Math.round(195 * (pct / 100));
-            this._sysMeters[k].val.set_text(`${pct} %`);
+            this._sysMeters[k].fill.width = Math.round(185 * (pct / 100));
+            this._sysMeters[k].val.set_text(`${pct}%`);
         }
         if (this._sysMeters.gpu) {
             if (typeof d.gpu === 'number') {
                 const gpct = Math.max(0, Math.min(100, d.gpu));
                 this._sysMeters.gpu.row.visible = true;
-                this._sysMeters.gpu.fill.width = Math.round(195 * (gpct / 100));
-                this._sysMeters.gpu.val.set_text(`${gpct} %`);
+                this._sysMeters.gpu.fill.width = Math.round(185 * (gpct / 100));
+                this._sysMeters.gpu.val.set_text(`${gpct}%`);
             } else {
                 this._sysMeters.gpu.row.visible = false;
             }
@@ -751,8 +752,8 @@ export class WidgetsMixin {
         }
 
         if (this._sysMeters.battery) {
-            this._sysMeters.battery.fill.width = hasBat ? Math.round(195 * (batPct / 100)) : 0;
-            this._sysMeters.battery.val.set_text(hasBat ? (chg ? `${batPct}% ⚡` : `${batPct} %`) : 'AC');
+            this._sysMeters.battery.fill.width = hasBat ? Math.round(185 * (batPct / 100)) : 0;
+            this._sysMeters.battery.val.set_text(hasBat ? (chg ? `${batPct}%⚡` : `${batPct}%`) : 'AC');
             if (!this._batCharging)
                 this._sysMeters.battery.fill.opacity = 255;
         }

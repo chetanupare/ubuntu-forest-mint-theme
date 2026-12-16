@@ -7,7 +7,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
-import {LAYOUT_PRESETS, THEME_PRESETS} from './themes.js';
+import { LAYOUT_PRESETS, THEME_PRESETS } from './themes.js';
 
 export class RailMixin {
     _makeIconBtn(iconName, styleClass, onClick) {
@@ -308,7 +308,7 @@ export class RailMixin {
     _renderThemeMenu() {
         if (!this._themeMenu) return;
         this._themeMenu.destroy_all_children();
-        this._themeMenu.add_child(new St.Label({text: 'COLOR SCHEME', style_class: 'fm-sec-title'}));
+        this._themeMenu.add_child(new St.Label({ text: 'COLOR SCHEME', style_class: 'fm-sec-title' }));
         const cur = this._cfg.theme || 'forest-mint';
         for (const [key, preset] of Object.entries(THEME_PRESETS)) {
             const active = key === cur;
@@ -429,7 +429,7 @@ export class RailMixin {
                 for (const [key] of defs) cfg.widgets[key] = true;
                 cfg.moss_enabled = true;
                 this._saveConfig(cfg);
-            } catch (_e) {}
+            } catch (_e) { }
             this._applyWidgetVisibility();
             this._renderWidgetsMenu();
         });
@@ -447,7 +447,7 @@ export class RailMixin {
         });
         this._widgetsMenu.add_child(refreshBtn);
 
-        this._widgetsMenu.add_child(new St.Label({text: 'PRESETS', style_class: 'fm-sec-title'}));
+        this._widgetsMenu.add_child(new St.Label({ text: 'PRESETS', style_class: 'fm-sec-title' }));
         for (const [pkey, preset] of Object.entries(LAYOUT_PRESETS)) {
             const pbtn = new St.Button({
                 label: preset.label,
