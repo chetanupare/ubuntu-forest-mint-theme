@@ -100,7 +100,7 @@ CONFIG_DOCS = {
     "rail_label": ("Vertical text on the left rail", "e.g. UBUNTU 26.04 LTS PERSONAL"),
     "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
     "moss_keep_running_on_lock": ("Keep Moss running when the screen locks", "true | false"),
-    "widgets": ("Per-widget on/off toggles", "JSON object: weather, todos, notifications, agenda, system, github, rss, music, lyrics, clock — set any to false to hide it (log out/in to apply)"),
+    "widgets": ("Per-widget on/off toggles", "JSON object: clock, weather, todos, music, lyrics, notifications, agenda, system, github, rss, docker, smarthome, ai, moss — set any to false to hide it"),
     "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object: clock_sec, system_sec, mpris_sec, docker_sec, agenda_sec, weather_sec, github_sec, rss_sec'),
 }
 

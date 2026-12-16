@@ -28,6 +28,7 @@ export default class ForestMintExtension extends Extension {
         this._timers = [];
         this._signals = [];
         this._notifs = [];
+        this._widgetActors = [];
         this._isPlaying = false;
         this._lastTrackQuery = '';
         this._helperPath = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'forest_data.py']);
@@ -200,7 +201,7 @@ export default class ForestMintExtension extends Extension {
         }
         this._signals = [];
 
-        for (const p of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu]) {
+        for (const p of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu]) {
             if (p) {
                 Main.uiGroup.remove_child(p);
                 p.destroy();
@@ -212,6 +213,9 @@ export default class ForestMintExtension extends Extension {
         this._wifiMenu = null;
         this._dockerMenu = null;
         this._shMenu = null;
+        this._mossMenu = null;
+        this._widgetsMenu = null;
+        this._widgetActors = [];
         this._mossMenu = null;
         this._mossArea = null;
 
@@ -240,6 +244,7 @@ export default class ForestMintExtension extends Extension {
             this._cfgReloadTimer = null;
             this._cfg = this._loadConfig();
             this._mossKeepRunningOnLock = this._cfg.moss_keep_running_on_lock === true;
+            this._applyWidgetVisibility();
             this._onSessionModeChanged();
             if (this._railLabel)
                 this._railLabel.text = this._cfg.rail_label || 'UBUNTU 26.04 LTS PERSONAL';
@@ -414,10 +419,51 @@ export default class ForestMintExtension extends Extension {
     }
 
     // Per-widget on/off toggles (config.widgets); widgets stay on unless set false
+    _isWidgetEnabled(key) {
+        if (key === 'moss') {
+            if (this._cfg.widgets && typeof this._cfg.widgets.moss === 'boolean')
+                return this._cfg.widgets.moss;
+            return this._cfg.moss_enabled !== false;
+        }
+        return ((this._cfg.widgets || {})[key]) !== false;
+    }
+
     _widgetOn(key, actor) {
-        if (actor)
-            actor.visible = ((this._cfg.widgets || {})[key]) !== false;
+        if (actor) {
+            if (this._widgetActors)
+                this._widgetActors.push([key, actor]);
+            actor.visible = this._isWidgetEnabled(key);
+        }
         return actor;
+    }
+
+    _applyWidgetVisibility() {
+        for (const [key, actor] of (this._widgetActors || [])) {
+            try {
+                actor.visible = this._isWidgetEnabled(key);
+            } catch (_e) {}
+        }
+        if (!this._isWidgetEnabled('ai') && this._aiBox)
+            this._aiBox.visible = false;
+        if (!this._isWidgetEnabled('docker') && this._dockerMenu)
+            this._dockerMenu.visible = false;
+        if (!this._isWidgetEnabled('smarthome') && this._shMenu)
+            this._shMenu.visible = false;
+
+        const wantMoss = this._isWidgetEnabled('moss');
+        this._mossEnabled = wantMoss;
+        if (!wantMoss) {
+            if (this._mossArea) this._mossArea.visible = false;
+            this._stopMossTimer();
+        } else {
+            if (!this._mossArea && this._mossMonitor) {
+                this._buildMossCompanion(this._mossMonitor, this._mossRailW, 1);
+            } else if (this._mossArea) {
+                this._mossArea.visible = true;
+            }
+            this._onSessionModeChanged();
+        }
+        this._updateMossDock();
     }
 
     _makeIconBtn(iconName, styleClass, onClick) {
@@ -522,16 +568,18 @@ export default class ForestMintExtension extends Extension {
         this._leftRail.add_child(this._railTimeLbl);
 
         // Docker, Smart Home & AI Assistant rail buttons
-        this._leftRail.add_child(
-            this._makeIconBtn('applications-engineering-symbolic', 'fm-rail-btn', () =>
-                this._toggleDockerMenu(monitor, railW)
-            )
+        this._railDockerBtn = this._makeIconBtn('applications-engineering-symbolic', 'fm-rail-btn', () =>
+            this._toggleDockerMenu(monitor, railW)
         );
-        this._leftRail.add_child(
-            this._makeIconBtn('go-home-symbolic', 'fm-rail-btn', () =>
-                this._toggleSmartHomeMenu(monitor, railW)
-            )
+        this._widgetOn('docker', this._railDockerBtn);
+        this._leftRail.add_child(this._railDockerBtn);
+
+        this._railSmartHomeBtn = this._makeIconBtn('go-home-symbolic', 'fm-rail-btn', () =>
+            this._toggleSmartHomeMenu(monitor, railW)
         );
+        this._widgetOn('smarthome', this._railSmartHomeBtn);
+        this._leftRail.add_child(this._railSmartHomeBtn);
+
         this._railAiBtn = this._makeIconBtn('audio-input-microphone-symbolic', 'fm-rail-ai', () => {
             if (this._aiBox) {
                 const opening = !this._aiBox.visible;
@@ -543,6 +591,7 @@ export default class ForestMintExtension extends Extension {
                 this._updateMossDock();
             }
         });
+        this._widgetOn('ai', this._railAiBtn);
         this._leftRail.add_child(this._railAiBtn);
 
         // Notifications & Quick Settings
@@ -627,7 +676,12 @@ export default class ForestMintExtension extends Extension {
         );
         this._leftRail.add_child(this._railBatBtn);
 
-        // Settings, Config editor & Power
+        // Settings, Widgets toggle, Config editor & Power
+        this._leftRail.add_child(
+            this._makeIconBtn('view-grid-symbolic', 'fm-rail-btn', () =>
+                this._toggleWidgetsMenu(monitor, railW)
+            )
+        );
         this._leftRail.add_child(
             this._makeIconBtn('preferences-system-symbolic', 'fm-rail-btn', () =>
                 GLib.spawn_command_line_async('gnome-control-center')
@@ -666,9 +720,79 @@ export default class ForestMintExtension extends Extension {
     }
 
     _hideAllMenus(except = null) {
-        for (const m of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu]) {
+        for (const m of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu]) {
             if (m && m !== except)
                 m.visible = false;
+        }
+    }
+
+    _toggleWidgetsMenu(monitor, railW) {
+        if (this._widgetsMenu) {
+            const show = !this._widgetsMenu.visible;
+            this._hideAllMenus(this._widgetsMenu);
+            this._widgetsMenu.visible = show;
+            if (show) this._renderWidgetsMenu();
+            return;
+        }
+        const menuW = 220;
+        const menuH = 440;
+        this._widgetsMenu = new St.BoxLayout({
+            vertical: true,
+            style_class: 'fm-power-menu',
+            reactive: true,
+            width: menuW,
+            x: monitor.x + railW + 10,
+            y: Math.max(monitor.y + 12, monitor.y + monitor.height - menuH - 16),
+        });
+        this._renderWidgetsMenu();
+        this._attachEscapeClose(this._widgetsMenu);
+        this._hideAllMenus(this._widgetsMenu);
+        Main.uiGroup.add_child(this._widgetsMenu);
+    }
+
+    _renderWidgetsMenu() {
+        if (!this._widgetsMenu) return;
+        this._widgetsMenu.destroy_all_children();
+        this._widgetsMenu.add_child(new St.Label({text: 'WIDGETS', style_class: 'fm-sec-title'}));
+
+        const defs = [
+            ['clock', 'Clock'],
+            ['weather', 'Weather'],
+            ['todos', 'Checklist / Todos'],
+            ['music', 'Media Player'],
+            ['lyrics', 'Lyrics'],
+            ['notifications', 'Notifications'],
+            ['agenda', 'Agenda'],
+            ['system', 'System Meters'],
+            ['github', 'GitHub Grid'],
+            ['rss', 'RSS Feed'],
+            ['docker', 'Docker'],
+            ['smarthome', 'Smart Home'],
+            ['ai', 'AI Assistant'],
+            ['moss', 'Moss Companion'],
+        ];
+        for (const [key, label] of defs) {
+            const on = this._isWidgetEnabled(key);
+            const btn = new St.Button({
+                label: `${on ? '✓' : '  '} ${label}`,
+                style_class: 'fm-power-item',
+                reactive: true,
+                x_align: Clutter.ActorAlign.START,
+            });
+            btn.connect('clicked', () => {
+                const next = !this._isWidgetEnabled(key);
+                try {
+                    const cfg = this._loadConfig();
+                    cfg.widgets = cfg.widgets || {};
+                    cfg.widgets[key] = next;
+                    if (key === 'moss') cfg.moss_enabled = next;
+                    GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
+                    this._cfg = cfg;
+                } catch (_e) {}
+                this._applyWidgetVisibility();
+                this._renderWidgetsMenu();
+            });
+            this._widgetsMenu.add_child(btn);
         }
     }
 
@@ -1160,7 +1284,7 @@ export default class ForestMintExtension extends Extension {
         this._mossMonitor = monitor;
         this._mossRailW = railW;
         this._mossPath = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'forest-mint', 'moss.json']);
-        this._mossEnabled = this._cfg.moss_enabled !== false;
+        this._mossEnabled = this._isWidgetEnabled('moss');
         this._mossKeepRunningOnLock = this._cfg.moss_keep_running_on_lock === true;
         this._mossState = this._loadMossState();
         this._mossMood = 'curious';
@@ -1590,9 +1714,12 @@ export default class ForestMintExtension extends Extension {
             ['Disable Moss', () => {
                 this._mossEnabled = false;
                 if (this._mossArea) this._mossArea.visible = false;
+                this._stopMossTimer();
                 try {
                     const cfg = this._loadConfig();
                     cfg.moss_enabled = false;
+                    cfg.widgets = cfg.widgets || {};
+                    cfg.widgets.moss = false;
                     GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
                 } catch (_e) {}
             }],
@@ -3219,7 +3346,7 @@ export default class ForestMintExtension extends Extension {
             : 'media-playback-start-symbolic';
         this._trackTitle.set_text(d.title);
         this._trackArtist.set_text(d.artist || '');
-        if (d.lyric && ((this._cfg.widgets || {}).lyrics !== false)) {
+        if (d.lyric && this._isWidgetEnabled('lyrics')) {
             this._lyricBox.visible = true;
             this._lyricMain.set_text(d.lyric);
             this._lyricTrans.set_text(d.lyric_next || '');

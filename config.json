@@ -29,15 +29,19 @@
     "rss_sec": 1800
   },
   "widgets": {
+    "clock": true,
     "weather": true,
     "todos": true,
+    "music": true,
+    "lyrics": true,
     "notifications": true,
     "agenda": true,
     "system": true,
     "github": true,
     "rss": true,
-    "music": true,
-    "lyrics": true,
-    "clock": true
+    "docker": true,
+    "smarthome": true,
+    "ai": true,
+    "moss": true
   }
 }
