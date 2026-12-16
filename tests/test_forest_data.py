@@ -204,6 +204,22 @@ class TestForestDataConfig(unittest.TestCase):
         self.assertIsInstance(up, str)
         self.assertTrue(len(up) > 0)
 
+    def test_todos_pin_and_clear_done(self):
+        from forest_mint import system as sys_mod
+        with tempfile.TemporaryDirectory() as tmp:
+            tfile = Path(tmp) / "todos.json"
+            tfile.write_text(json.dumps([
+                {"id": "1", "text": "Normal", "done": False},
+                {"id": "2", "text": "Done", "done": True},
+                {"id": "3", "text": "Urgent", "done": False},
+            ]), encoding="utf-8")
+            cfg = {"todos_file": str(tfile)}
+            pinned = sys_mod.handle_todos(cfg, "pin", "3")
+            self.assertEqual(pinned[0]["id"], "3")
+            self.assertTrue(pinned[0]["pinned"])
+            cleared = sys_mod.handle_todos(cfg, "clear_done")
+            self.assertEqual([t["id"] for t in cleared], ["3", "1"])
+
 
 if __name__ == "__main__":
     unittest.main()

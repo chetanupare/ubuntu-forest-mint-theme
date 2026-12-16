@@ -492,6 +492,15 @@ def handle_todos(cfg, action, arg=None):
     elif action == "delete" and arg:
         todos = [t for t in todos if t["id"] != arg]
         write_json(t_path, todos)
+    elif action == "pin" and arg:
+        for t in todos:
+            if t["id"] == arg:
+                t["pinned"] = not t.get("pinned", False)
+        todos.sort(key=lambda t: (1 if t.get("done") else 0, 0 if t.get("pinned") else 1))
+        write_json(t_path, todos)
+    elif action == "clear_done":
+        todos = [t for t in todos if not t.get("done", False)]
+        write_json(t_path, todos)
     return todos
 
 

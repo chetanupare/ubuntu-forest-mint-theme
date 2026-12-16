@@ -249,7 +249,8 @@ export class PanelsMixin {
             y: monitor.y + monitor.height - 390,
         });
         const hdr = new St.BoxLayout({ style_class: 'fm-sec-row', reactive: true });
-        hdr.add_child(new St.Label({ text: 'DOCKER • CONTAINERS', style_class: 'fm-sec-header', x_expand: true }));
+        this._dockerHdrLbl = new St.Label({ text: 'DOCKER • CONTAINERS', style_class: 'fm-sec-header', x_expand: true });
+        hdr.add_child(this._dockerHdrLbl);
         hdr.add_child(this._makeIconBtn('view-refresh-symbolic', 'fm-sec-action', () =>
             this._runHelper('docker', d => this._renderDocker(d))
         ));
@@ -275,9 +276,11 @@ export class PanelsMixin {
         if (!this._dockerList) return;
         this._dockerList.destroy_all_children();
         if (!d || !d.available) {
+            if (this._dockerHdrLbl) this._dockerHdrLbl.set_text('DOCKER • CONTAINERS');
             this._dockerSummary.set_text(d?.reason || 'Docker unavailable');
             return;
         }
+        if (this._dockerHdrLbl) this._dockerHdrLbl.set_text(`DOCKER • ${d.running}/${d.total} RUNNING`);
         this._dockerSummary.set_text(`${d.running} running / ${d.total} total`);
         for (const c of d.containers || []) {
             const row = new St.BoxLayout({ style_class: 'fm-todo-row', reactive: true, y_align: Clutter.ActorAlign.CENTER });

@@ -2,6 +2,12 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.7.0
+- 5-bar animated mini equalizer in Now Playing while music is playing
+- Checklist `pin` (star to top) and `clear_done` (clear completed) actions
+- Docker popover header running count (`DOCKER • X/Y RUNNING`)
+- Moss hover sprout-wiggle and soft cheek blush
+
 ## v1.6.0
 - One-click **Copy last reply** (`St.Clipboard`) on the AI Assistant box
 - Multi-day Agenda lookahead (`agenda_days`: 1–7 days) with day-prefix labels

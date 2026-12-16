@@ -156,7 +156,10 @@ export class MossMixin {
                     this._detachStageDrag();
                     return Clutter.EVENT_STOP;
                 }
+            } else if (t === Clutter.EventType.ENTER) {
+                this._mossHovered = true;
             } else if (t === Clutter.EventType.LEAVE) {
+                this._mossHovered = false;
                 if (!this._mossDragging) {
                     m.pointer = [0, 0];
                     m.eye_target = [0, 0];
@@ -1204,8 +1207,9 @@ export class MossMixin {
         this._mossFoot(cr, ox, oy, 9.2 + m.foot_dx_l, m.foot_lift_l, sk.body, sk.shadow);
         this._mossFoot(cr, ox, oy, 20.8 + m.foot_dx_r, m.foot_lift_r, sk.body, sk.shadow);
 
-        // Little mint sprout on top of head (with physics tilt + affection bloom evolution)
-        const st = m.sprout_tilt || 0;
+        // Little mint sprout on top of head (with physics tilt + hover wiggle + affection bloom evolution)
+        const hoverWiggle = (this._mossHovered && !m.sleeping && !this._mossReduced) ? Math.sin(now * 9.0) * 0.7 : 0;
+        const st = (m.sprout_tilt || 0) + hoverWiggle;
         const sx = bx0 + 7.5 + st * 0.4;
         const sy = by0;
         const mem = this._mossState.memory || {};
@@ -1252,6 +1256,10 @@ export class MossMixin {
         // Face coordinates
         const ex = bx0 + 8.0 + m.eye_shift[0];
         const ey = by0 + 3.2 + m.eye_shift[1];
+        if (this._mossHovered && !m.sleeping) {
+            this._mossCell(cr, ox, oy, ex - 5.2, ey + 2.2, 2.0, 1.1, '#ff9eb0', 0.45);
+            this._mossCell(cr, ox, oy, ex + 3.2, ey + 2.2, 2.0, 1.1, '#ff9eb0', 0.45);
+        }
 
         // Rosy cheeks (extra rosy when loved or shy)
         if (!['fail', 'carry', 'worried'].includes(m.mood)) {

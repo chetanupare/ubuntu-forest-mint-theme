@@ -99,6 +99,11 @@ export class WidgetsMixin {
             this._todoEntry.visible = !this._todoEntry.visible;
             if (this._todoEntry.visible) this._todoEntry.grab_key_focus();
         });
+        const tClearBtn = this._makeIconBtn('edit-clear-all-symbolic', 'fm-sec-action', () =>
+            this._runHelper('todos', d => this._renderTodos(d), ['--action', 'clear_done'])
+        );
+        const tHdr = tSec.get_first_child();
+        if (tHdr && tHdr.add_child) tHdr.add_child(tClearBtn);
         this._todoListBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
         tSec.add_child(this._todoListBox);
 
@@ -192,6 +197,15 @@ export class WidgetsMixin {
                 style_class: item.done ? 'fm-todo-text fm-todo-text-done' : 'fm-todo-text',
             });
             lbl.connect('clicked', onToggleTodo);
+            const pinBtn = new St.Button({
+                style_class: 'fm-todo-del',
+                opacity: item.pinned ? 220 : 0,
+                can_focus: true,
+                child: new St.Icon({ icon_name: item.pinned ? 'starred-symbolic' : 'non-starred-symbolic', icon_size: 12 }),
+            });
+            pinBtn.connect('clicked', () =>
+                this._runHelper('todos', d => this._renderTodos(d), ['--action', 'pin', '--arg', item.id])
+            );
             const del = new St.Button({
                 style_class: 'fm-todo-del',
                 opacity: 0,
@@ -203,11 +217,13 @@ export class WidgetsMixin {
             );
             row.connect('notify::hover', () => {
                 del.opacity = row.hover ? 255 : 0;
+                pinBtn.opacity = (row.hover || item.pinned) ? 230 : 0;
             });
             del.connect('key-focus-in', () => { del.opacity = 255; });
             del.connect('key-focus-out', () => { if (!row.hover) del.opacity = 0; });
             row.add_child(chk);
             row.add_child(lbl);
+            row.add_child(pinBtn);
             row.add_child(del);
             this._todoListBox.add_child(row);
         }
@@ -272,6 +288,14 @@ export class WidgetsMixin {
         ctrlRow.add_child(nextBtn);
         ctrlRow.add_child(this._timeLen);
         ctrlRow.add_child(this._liveBadge);
+        this._eqBars = [];
+        const eqBox = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.END, height: 14 });
+        for (let i = 0; i < 5; i++) {
+            const bar = new St.Widget({ style_class: 'fm-meter-fill', width: 3, height: 3 });
+            this._eqBars.push(bar);
+            eqBox.add_child(bar);
+        }
+        ctrlRow.add_child(eqBox);
 
         const trackW = Math.round(240 * scale);
         this._mediaBarTrack = new St.Widget({ style_class: 'fm-meter-track', width: trackW, reactive: true });
@@ -403,6 +427,14 @@ export class WidgetsMixin {
         this._lastTrackQuery = '';
         const prevTrack = this._mossTrackTitle || '';
         this._isPlaying = d.status === 'Playing';
+        if (this._eqBars) {
+            const t = Date.now() / 180;
+            for (let i = 0; i < this._eqBars.length; i++) {
+                this._eqBars[i].height = this._isPlaying
+                    ? Math.round(4 + Math.abs(Math.sin(t + i * 1.15)) * 10)
+                    : 3;
+            }
+        }
         this._mossTrackTitle = d.title || '';
         if (this._isPlaying && d.title && prevTrack && prevTrack !== d.title && this._moss)
             this._mossFeel('cheer', true);
