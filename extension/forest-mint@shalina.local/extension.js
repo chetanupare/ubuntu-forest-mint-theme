@@ -24,6 +24,7 @@ function applyMixin(targetProto, MixinClass) {
 
 export default class ForestMintExtension extends Extension {
     enable() {
+        this._disabled = false;
         this._timers = [];
         this._signals = [];
         this._notifs = [];
@@ -222,6 +223,7 @@ export default class ForestMintExtension extends Extension {
     }
 
     disable() {
+        this._disabled = true;
         this._unregisterKeybindings();
         this._bgSettings = null;
         this._autoThemeColors = null;
@@ -316,6 +318,14 @@ export default class ForestMintExtension extends Extension {
             this._leftRail.destroy();
             this._leftRail = null;
         }
+        this._runningAppsBox = null;
+        this._wsBox = null;
+        this._railDateLbl = null;
+        this._railTimeLbl = null;
+        this._railBatIcon = null;
+        this._railBatLbl = null;
+        this._railBatBtn = null;
+        this._railLabel = null;
         if (this._desktopLayer) {
             this._desktopLayer.destroy();
             this._desktopLayer = null;
@@ -584,6 +594,7 @@ export default class ForestMintExtension extends Extension {
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
             );
             proc.communicate_utf8_async(null, cancellable, (p, res) => {
+                if (this._disabled) return;
                 try {
                     const [, stdout] = p.communicate_utf8_finish(res);
                     if (stdout && stdout.trim())

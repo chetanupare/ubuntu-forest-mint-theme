@@ -255,7 +255,6 @@ export class RailMixin {
                 else
                     this._runHelper('mpris-action', () => { }, ['--action', 'PlayPause']);
             }],
-            ['applications-graphics-symbolic', 'Color Themes', () => this._toggleThemeMenu(monitor, railW)],
             ['preferences-desktop-wallpaper-symbolic', 'Change Wallpaper', () => GLib.spawn_command_line_async('gnome-control-center background')],
             ['view-grid-symbolic', 'Toggle Widgets', () => this._toggleWidgetsMenu(monitor, railW)],
             ['transform-move-symbolic', 'Toggle Drag Layout', () => {
@@ -280,7 +279,6 @@ export class RailMixin {
             ['go-home-symbolic', 'Smart Home Hub', () => this._toggleSmartHomeMenu(monitor, railW)],
             ['notifications-symbolic', 'Notifications & Calendar', () => Main.panel.statusArea.dateMenu?.menu.toggle()],
             ['preferences-other-symbolic', 'GNOME Quick Settings', () => Main.panel.statusArea.quickSettings?.menu.toggle()],
-            ['preferences-desktop-theme-symbolic', 'Theme Preferences', () => this.openPreferences()],
             ['preferences-system-symbolic', 'System Settings', () => GLib.spawn_command_line_async('gnome-control-center')],
         ];
         for (const [iconName, label, fn] of items) {
@@ -686,6 +684,7 @@ export class RailMixin {
     }
 
     _renderWorkspaces() {
+        if (this._disabled || !this._leftRail || !this._wsBox) return;
         this._wsBox.destroy_all_children();
         const wsMgr = global.workspace_manager;
         const active = wsMgr.get_active_workspace_index();
@@ -701,7 +700,7 @@ export class RailMixin {
     }
 
     _renderRunningApps() {
-        if (!this._runningAppsBox) return;
+        if (this._disabled || !this._leftRail || !this._runningAppsBox) return;
         this._runningAppsBox.destroy_all_children();
         const tracker = Shell.WindowTracker.get_default();
         const focusWin = global.display.focus_window;

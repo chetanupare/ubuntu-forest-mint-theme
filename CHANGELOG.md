@@ -2,6 +2,10 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v2.0.1
+- Removed theme configuration items (**Color Themes**, **Theme Preferences**) from the rail Control Panel menu
+- Fixed disposed-actor errors in `journalctl` during extension `disable()` / session shutdown (`rail.js`, `widgets.js`, `extension.js`)
+
 ## v2.0.0
 - **Layout & Window Ergonomics 2.0**:
   - 16px snap-to-grid dragging for desktop widget panels (`layout_edit_mode`)

@@ -42,6 +42,7 @@ export class WidgetsMixin {
     }
 
     _updateClock() {
+        if (this._disabled || !this._clockLabel || !this._dateLabel) return;
         const now = GLib.DateTime.new_now_local();
         const dayName = DAYS_EN[now.get_day_of_week() % 7];
         const dayNum = now.get_day_of_month();
@@ -63,8 +64,10 @@ export class WidgetsMixin {
         const mm = String(now.get_minute()).padStart(2, '0');
         this._clockLabel.set_text(`${hh}:${mm}${suffix}`);
 
-        this._railDateLbl.set_text(`${String(dayNum).padStart(2, '0')}\n${MONTHS_SHORT_EN[now.get_month() - 1]}`);
-        this._railTimeLbl.set_text(`${hh}\n${mm}`);
+        if (this._railDateLbl)
+            this._railDateLbl.set_text(`${String(dayNum).padStart(2, '0')}\n${MONTHS_SHORT_EN[now.get_month() - 1]}`);
+        if (this._railTimeLbl)
+            this._railTimeLbl.set_text(`${hh}\n${mm}`);
     }
 
     _buildUpperLeft(x, y, width) {
@@ -804,7 +807,7 @@ export class WidgetsMixin {
                 } else if (!this._batAnimTimer) {
                     this._batAnimStep = 0;
                     this._batAnimTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 450, () => {
-                        if (!this._batCharging || !this._railBatIcon) {
+                        if (this._disabled || !this._batCharging || !this._railBatIcon || !this._leftRail) {
                             this._batAnimTimer = null;
                             return GLib.SOURCE_REMOVE;
                         }
