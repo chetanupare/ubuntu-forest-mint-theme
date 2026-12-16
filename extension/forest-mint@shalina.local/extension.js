@@ -257,6 +257,8 @@ export default class ForestMintExtension extends Extension {
     }
 
     _onConfigChanged() {
+        if (Date.now() - (this._lastConfigWriteMs || 0) < 1200)
+            return;
         // Debounce: editors fire several events per save
         if (this._cfgReloadTimer)
             return;
@@ -370,6 +372,15 @@ export default class ForestMintExtension extends Extension {
             // fallback
         }
         return { city: 'Pune', rail_label: 'UBUNTU 26.04 LTS PERSONAL' };
+    }
+
+    _saveConfig(cfg) {
+        try {
+            this._lastConfigWriteMs = Date.now();
+            GLib.mkdir_with_parents(GLib.path_get_dirname(this._configPath), 0o755);
+            GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
+            this._cfg = cfg;
+        } catch (_e) { }
     }
 
     _getTargetMonitor() {

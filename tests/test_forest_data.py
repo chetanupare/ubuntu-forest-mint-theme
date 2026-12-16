@@ -52,6 +52,33 @@ class TestForestDataConfig(unittest.TestCase):
             finally:
                 forest_data.config_mod.CONFIG_PATHS = old_cfg_paths
 
+    def test_safe_calc_and_todos(self):
+        from forest_mint import ai as ai_mod
+        from forest_mint import system as sys_mod
+
+        self.assertEqual(ai_mod._safe_calc("(2 + 3) * 4"), 20)
+        self.assertIn("could not evaluate", ai_mod._safe_calc("__import__('os').system('id')"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tfile = Path(tmp) / "todos.json"
+            tfile.write_text("[]", encoding="utf-8")
+            cfg = {"todos_file": str(tfile)}
+            added = sys_mod.handle_todos(cfg, "add", "Test task")
+            self.assertEqual(len(added), 1)
+            self.assertEqual(added[0]["text"], "Test task")
+            self.assertFalse(added[0]["done"])
+
+            toggled = sys_mod.handle_todos(cfg, "toggle", added[0]["id"])
+            self.assertTrue(toggled[0]["done"])
+
+            deleted = sys_mod.handle_todos(cfg, "delete", added[0]["id"])
+            self.assertEqual(deleted, [])
+
+    def test_github_unconfigured_fallback(self):
+        from forest_mint import system as sys_mod
+        res = sys_mod.get_github({"github_username": ""})
+        self.assertFalse(res["available"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -91,6 +91,7 @@ CONFIG_DOCS = {
     "matter_hub_url": ("Alexa Matter bridge URL", "default http://127.0.0.1:8482"),
     "bt_speaker_mac": ("Bluetooth speaker MAC address", "found in bluetoothctl devices"),
     "bt_speaker_name": ("Bluetooth speaker display name", "e.g. Aavante Bar 1190"),
+    "router_ip": ("Router gateway IP for Smart Home status", "auto-detected from default route if unset"),
     "rss_url": ("RSS feed URL", "e.g. https://hnrss.org/frontpage"),
     "rss_source_label": ("Label shown above the RSS feed", "e.g. Hacker News"),
     "rail_label": ("Vertical text on the left rail", "e.g. UBUNTU 26.04 LTS PERSONAL"),

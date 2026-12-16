@@ -469,7 +469,7 @@ export class MossMixin {
                 try {
                     const cfg = this._loadConfig();
                     cfg.moss_keep_running_on_lock = this._mossKeepRunningOnLock;
-                    GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
+                    this._saveConfig(cfg);
                 } catch (_e) { }
                 this._onSessionModeChanged();
                 this._showToast(this._mossKeepRunningOnLock ? 'Moss will keep running on lock screen' : 'Moss will pause on lock screen');
@@ -483,7 +483,7 @@ export class MossMixin {
                     cfg.moss_enabled = false;
                     cfg.widgets = cfg.widgets || {};
                     cfg.widgets.moss = false;
-                    GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
+                    this._saveConfig(cfg);
                 } catch (_e) { }
             }],
         ];

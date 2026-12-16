@@ -327,8 +327,7 @@ export class RailMixin {
                     cfg.widgets = cfg.widgets || {};
                     cfg.widgets[key] = next;
                     if (key === 'moss') cfg.moss_enabled = next;
-                    GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
-                    this._cfg = cfg;
+                    this._saveConfig(cfg);
                 } catch (_e) { }
                 this._applyWidgetVisibility();
                 this._renderWidgetsMenu();
@@ -348,8 +347,7 @@ export class RailMixin {
                 cfg.widgets = cfg.widgets || {};
                 for (const [key] of defs) cfg.widgets[key] = true;
                 cfg.moss_enabled = true;
-                GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
-                this._cfg = cfg;
+                this._saveConfig(cfg);
             } catch (_e) {}
             this._applyWidgetVisibility();
             this._renderWidgetsMenu();

@@ -16,15 +16,16 @@ from pathlib import Path
 from .config import CACHE_DIR, is_fresh, read_json, write_json
 from .system import handle_control
 
-def _check_router():
-    gw = "192.168.31.1"
-    try:
-        r = subprocess.run(["ip", "route"], capture_output=True, text=True, timeout=1.5)
-        m = re.search(r"default via (\S+)", r.stdout)
-        if m:
-            gw = m.group(1)
-    except Exception:
-        pass
+def _check_router(cfg=None):
+    gw = (cfg or {}).get("router_ip") or "192.168.31.1"
+    if not (cfg or {}).get("router_ip"):
+        try:
+            r = subprocess.run(["ip", "route"], capture_output=True, text=True, timeout=1.5)
+            m = re.search(r"default via (\S+)", r.stdout)
+            if m:
+                gw = m.group(1)
+        except Exception:
+            pass
     online, lat = False, None
     try:
         p = subprocess.run(["ping", "-c", "1", "-W", "1", gw], capture_output=True, text=True, timeout=2.0)
@@ -112,7 +113,7 @@ def handle_smarthome(cfg, action="status", arg=""):
     token = (cfg.get("ha_token") or os.environ.get("HA_TOKEN") or "").strip()
     mac = cfg.get("bt_speaker_mac") or "D5:1A:86:26:88:23"
     bt_name = cfg.get("bt_speaker_name") or "Aavante Bar 1190"
-    router = _check_router()
+    router = _check_router(cfg)
     matter = _matter_hub_status(cfg)
 
     if action == "bt_cmd" and arg:
