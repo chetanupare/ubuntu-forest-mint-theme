@@ -272,9 +272,20 @@ export class WidgetsMixin {
         ctrlRow.add_child(this._timeLen);
         ctrlRow.add_child(this._liveBadge);
 
-        this._mediaBarTrack = new St.Widget({ style_class: 'fm-meter-track', width: Math.round(240 * scale) });
+        const trackW = Math.round(240 * scale);
+        this._mediaBarTrack = new St.Widget({ style_class: 'fm-meter-track', width: trackW, reactive: true });
         this._mediaBarFill = new St.Widget({ style_class: 'fm-meter-fill', width: 0 });
         this._mediaBarTrack.add_child(this._mediaBarFill);
+        this._mediaBarTrack.connect('button-press-event', (_a, ev) => {
+            if (!this._isPlaying || !(this._mediaLen > 0)) return Clutter.EVENT_PROPAGATE;
+            const [sx] = ev.get_coords();
+            const [tx] = this._mediaBarTrack.get_transformed_position();
+            const pct = Math.max(0, Math.min(1, (sx - tx) / trackW));
+            const targetSec = Math.round(pct * this._mediaLen);
+            this._mediaBarFill.width = Math.round(trackW * pct);
+            this._runHelper('mpris-action', () => { }, ['--action', 'SeekTo', '--arg', String(targetSec)]);
+            return Clutter.EVENT_STOP;
+        });
 
         infoCol.add_child(this._trackTitle);
         infoCol.add_child(this._trackArtist);
@@ -415,6 +426,7 @@ export class WidgetsMixin {
             this._lyricBox.visible = false;
         }
         this._timePos.set_text(this._fmtTime(d.pos));
+        this._mediaLen = d.len || 0;
         if (d.len > 0) {
             this._liveBadge.visible = false;
             this._timeLen.visible = true;

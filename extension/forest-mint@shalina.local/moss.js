@@ -476,7 +476,17 @@ export class MossMixin {
             }],
             ['Run around', () => {
                 this._moss.roam_target = null;
+                this._mossFeel('roam', true);
                 this._mossFeel('run', true);
+            }],
+            ['Hop to random spot', () => {
+                this._mossState.docked = false;
+                const mon = this._mossMonitor || { x: 0, y: 0, width: 1920, height: 1080 };
+                const tx = mon.x + 120 + Math.random() * Math.max(200, mon.width - 360);
+                const ty = mon.y + 120 + Math.random() * Math.max(200, mon.height - 320);
+                this._moss.roam_target = [tx, ty];
+                this._saveMossState();
+                this._mossFeel('roam', true);
             }],
             ['Dance!', () => this._mossFeel('dance', true)],
             [`Give ${mName} a berry`, () => {

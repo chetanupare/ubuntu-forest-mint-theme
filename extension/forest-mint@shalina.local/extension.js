@@ -73,12 +73,14 @@ export default class ForestMintExtension extends Extension {
 
         Main.layoutManager._backgroundGroup.add_child(this._desktopLayer);
 
-        // 2. Left Vertical Rail (blurred frosted glass, chrome with struts)
+        // 2. Vertical Rail (blurred frosted glass, chrome with struts)
+        const railPos = (this._cfg.rail_position || 'left') === 'right' ? 'right' : 'left';
+        this._activeRailPos = railPos;
         this._safeCall('buildLeftRail', () => this._buildLeftRail(monitor, railW));
 
         // 3. Build Quieter Reference Desktop Composition
-        const marginL = railW + Math.round(40 * scale);
-        const marginR = Math.round(36 * scale);
+        const marginL = railPos === 'left' ? (railW + Math.round(40 * scale)) : Math.round(36 * scale);
+        const marginR = railPos === 'right' ? (railW + Math.round(40 * scale)) : Math.round(36 * scale);
         const rightColW = Math.round(360 * scale);
         const rightColX = monitor.width - rightColW - marginR;
 
@@ -306,7 +308,9 @@ export default class ForestMintExtension extends Extension {
             this._cfgReloadTimer = null;
             this._cfg = this._loadConfig();
             const newMonPref = this._cfg.preferred_monitor ?? 'primary';
-            if (this._activeMonitorPref !== undefined && newMonPref !== this._activeMonitorPref) {
+            const newRailPos = (this._cfg.rail_position || 'left') === 'right' ? 'right' : 'left';
+            if ((this._activeMonitorPref !== undefined && newMonPref !== this._activeMonitorPref) ||
+                (this._activeRailPos !== undefined && newRailPos !== this._activeRailPos)) {
                 this._safeCall('monitorPrefReload', () => {
                     this.disable();
                     this.enable();

@@ -40,6 +40,15 @@ def _gdbus_mpris(prop_or_method: str, is_method=False):
         return None
 
 
+def seek_to(seconds: float) -> bool:
+    try:
+        sec = max(0, int(float(seconds)))
+        res = subprocess.run(["playerctl", "position", str(sec)], capture_output=True, timeout=1.5)
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
 def _cache_art(art_url: str) -> str:
     if not art_url:
         return ""

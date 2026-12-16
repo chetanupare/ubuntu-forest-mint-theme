@@ -25,7 +25,7 @@ from forest_mint.config import (
     read_json,
     write_json,
 )
-from forest_mint.media import _gdbus_mpris, get_mpris, play_song
+from forest_mint.media import _gdbus_mpris, get_mpris, play_song, seek_to
 from forest_mint.smarthome import handle_smarthome
 from forest_mint.system import (
     get_agenda,
@@ -66,6 +66,8 @@ def main():
     elif args.cmd == "mpris-action":
         if args.action == "PlayLast" and args.arg:
             play_song(args.arg)
+        elif args.action == "SeekTo" and args.arg:
+            seek_to(args.arg)
         else:
             _gdbus_mpris(args.action, is_method=True)
         print(json.dumps({"ok": True}))

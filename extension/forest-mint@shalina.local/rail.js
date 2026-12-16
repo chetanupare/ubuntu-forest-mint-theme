@@ -21,11 +21,12 @@ export class RailMixin {
     }
 
     _buildLeftRail(monitor, railW) {
+        const isRight = (this._cfg?.rail_position || 'left') === 'right';
         this._leftRail = new St.BoxLayout({
             vertical: true,
             style_class: 'fm-rail',
             reactive: true,
-            x: monitor.x,
+            x: isRight ? (monitor.x + monitor.width - railW) : monitor.x,
             y: monitor.y,
             width: railW,
             height: monitor.height,

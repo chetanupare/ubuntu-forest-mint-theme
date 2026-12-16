@@ -169,6 +169,15 @@ class TestForestDataConfig(unittest.TestCase):
         self.assertEqual(media_mod._cache_art("file:///tmp/cover.png"), "/tmp/cover.png")
         self.assertEqual(media_mod._cache_art(""), "")
 
+    def test_mpris_seek_to_invokes_playerctl(self):
+        from forest_mint import media as media_mod
+        fake_proc = unittest.mock.Mock(returncode=0)
+        with unittest.mock.patch("subprocess.run", return_value=fake_proc) as m_run:
+            ok = media_mod.seek_to("42.7")
+        self.assertTrue(ok)
+        m_run.assert_called_once()
+        self.assertEqual(m_run.call_args[0][0], ["playerctl", "position", "42"])
+
 
 if __name__ == "__main__":
     unittest.main()

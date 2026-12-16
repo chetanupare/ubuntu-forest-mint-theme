@@ -167,6 +167,9 @@ export function resolveThemeTokens(cfg = {}) {
     const muted = /^#[0-9a-fA-F]{6}$/.test(custom.muted || '') ? custom.muted : preset.muted;
     const text = /^#[0-9a-fA-F]{6}$/.test(custom.text || '') ? custom.text : preset.text;
     const surfaceRgb = /^\d+\s*,\s*\d+\s*,\s*\d+$/.test(custom.surface_rgb || '') ? custom.surface_rgb : preset.surface_rgb;
+    const opRaw = Number(cfg.surface_opacity);
+    const surfaceAlpha = Number.isFinite(opRaw) ? Math.min(0.95, Math.max(0.45, opRaw)) : 0.65;
+    const popoverAlpha = Math.min(0.96, surfaceAlpha + 0.27);
     return {
         accent,
         accent_rgb: hexToRgbTuple(accent),
@@ -175,6 +178,8 @@ export function resolveThemeTokens(cfg = {}) {
         muted,
         text,
         surface_rgb: surfaceRgb,
+        surface_alpha: Number(surfaceAlpha.toFixed(2)),
+        popover_alpha: Number(popoverAlpha.toFixed(2)),
     };
 }
 
@@ -182,7 +187,7 @@ export function buildThemeCss(cfg = {}) {
     const t = resolveThemeTokens(cfg);
     return `/* Generated dynamically by Forest Mint */
 .fm-rail {
-    background-color: rgba(${t.surface_rgb}, 0.65);
+    background-color: rgba(${t.surface_rgb}, ${t.surface_alpha});
     border-right: 1px solid rgba(${t.accent_rgb}, 0.16);
 }
 .fm-rail-launcher { background-color: ${t.accent}; color: ${t.accent_fg}; }
@@ -208,7 +213,7 @@ export function buildThemeCss(cfg = {}) {
 }
 .fm-rail-ai:hover { background-color: rgba(${t.accent_rgb}, 0.34); }
 .fm-power-menu, .fm-ai-box {
-    background-color: rgba(${t.surface_rgb}, 0.92);
+    background-color: rgba(${t.surface_rgb}, ${t.popover_alpha});
     border: 1px solid rgba(${t.accent_rgb}, 0.24);
 }
 .fm-clock-label { color: ${t.accent_soft}; }

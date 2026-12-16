@@ -87,6 +87,33 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         );
         displayGroup.add(railRow);
 
+        const railPosModel = new Gtk.StringList();
+        railPosModel.append('left');
+        railPosModel.append('right');
+        const railPosRow = new Adw.ComboRow({
+            title: 'Rail Position',
+            model: railPosModel,
+            selected: cfg.rail_position === 'right' ? 1 : 0,
+        });
+        railPosRow.connect('notify::selected', () =>
+            this._updateConfig(c => {
+                c.rail_position = railPosRow.selected === 1 ? 'right' : 'left';
+            })
+        );
+        displayGroup.add(railPosRow);
+
+        const opacityRow = Adw.SpinRow.new_with_range(0.45, 0.95, 0.05);
+        opacityRow.digits = 2;
+        opacityRow.title = 'Glass Surface Opacity';
+        const curOp = Number(cfg.surface_opacity);
+        opacityRow.value = Number.isFinite(curOp) ? Math.min(0.95, Math.max(0.45, curOp)) : 0.65;
+        opacityRow.connect('notify::value', () =>
+            this._updateConfig(c => {
+                c.surface_opacity = Number(opacityRow.value.toFixed(2));
+            })
+        );
+        displayGroup.add(opacityRow);
+
         const themeKeys = Object.keys(THEME_PRESETS);
         const themeModel = new Gtk.StringList();
         for (const k of themeKeys) themeModel.append(THEME_PRESETS[k].label);
@@ -566,5 +593,57 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         }
         widgetsPage.add(widgetsGroup);
         window.add(widgetsPage);
+
+        // 4. Integrations Page (AI & Smart Home)
+        const intPage = new Adw.PreferencesPage({
+            title: 'Integrations',
+            icon_name: 'network-server-symbolic',
+        });
+
+        const aiGroup = new Adw.PreferencesGroup({
+            title: 'AI Assistant (FreeLLM)',
+            description: 'Configure your local or remote FreeLLM endpoint',
+        });
+        for (const [key, title, defVal] of [
+            ['freellm_url', 'FreeLLM Base URL', 'http://127.0.0.1:3001'],
+            ['freellm_model', 'Model', 'auto'],
+            ['freellm_voice', 'TTS Voice', 'alloy'],
+        ]) {
+            const row = new Adw.EntryRow({ title, text: cfg[key] || defVal });
+            row.connect('changed', () => this._updateConfig(c => { c[key] = row.text.trim(); }));
+            aiGroup.add(row);
+        }
+        const aiKeyRow = new Adw.PasswordEntryRow({
+            title: 'FreeLLM API Key',
+            text: cfg.freellm_api_key || '',
+        });
+        aiKeyRow.connect('changed', () => this._updateConfig(c => { c.freellm_api_key = aiKeyRow.text.trim(); }));
+        aiGroup.add(aiKeyRow);
+        intPage.add(aiGroup);
+
+        const shGroup = new Adw.PreferencesGroup({
+            title: 'Smart Home & Audio',
+            description: 'Home Assistant, Matter Hub, Bluetooth speaker, and router gateway',
+        });
+        for (const [key, title, defVal] of [
+            ['ha_url', 'Home Assistant URL', 'http://127.0.0.1:8123'],
+            ['matter_hub_url', 'Matter Hub URL', 'http://127.0.0.1:8482'],
+            ['bt_speaker_mac', 'Bluetooth Speaker MAC', ''],
+            ['bt_speaker_name', 'Bluetooth Speaker Name', ''],
+            ['router_ip', 'Router Gateway IP (optional)', ''],
+        ]) {
+            const row = new Adw.EntryRow({ title, text: cfg[key] || defVal });
+            row.connect('changed', () => this._updateConfig(c => { c[key] = row.text.trim(); }));
+            shGroup.add(row);
+        }
+        const haTokenRow = new Adw.PasswordEntryRow({
+            title: 'Home Assistant Token',
+            text: cfg.ha_token || '',
+        });
+        haTokenRow.connect('changed', () => this._updateConfig(c => { c.ha_token = haTokenRow.text.trim(); }));
+        shGroup.add(haTokenRow);
+        intPage.add(shGroup);
+
+        window.add(intPage);
     }
 }

@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to **Ubuntu Forest Mint Theme** are documented here.
+
+## v1.4.0
+- Configurable vertical rail edge (`rail_position`: `left` | `right`) with automatic HUD margin mirroring
+- Configurable `surface_opacity` (`0.45`–`0.95`) for frosted-glass rail, popovers, and AI chat box
+- Click-to-seek on the Now Playing progress bar (`SeekTo` via `playerctl position`)
+- Dedicated **Integrations** tab in Preferences for FreeLLM, Home Assistant, Matter Hub, Bluetooth speaker, and Router IP (with masked `Adw.PasswordEntryRow` inputs)
+- Moss **Hop to random spot** right-click menu action
+
+## v1.3.0
+- Album art preview in Now Playing (`mpris:artUrl` cached thumbnails)
+- Optional GPU utilization meter (AMD/Intel `sysfs` & NVIDIA `nvidia-smi`)
+- Persistent notification history (last 5) and Do Not Disturb (`show-banners`) toggle
+- Weather-aware Moss leaf umbrella during rain and Pomodoro focus study book prop
+- Config export JSON and UI defaults reset in Preferences
+
+## v1.2.0
+- Live `monitors-changed` repositioning and `preferred_monitor` hot-reload
+- Interactive shortcut capture & reset in Preferences, plus `Super + Shift + M` (`toggle-moss`)
+- Multi-feed `rss_feeds` support, Focus Timer `focus_auto_break` & `focus_sound`, and Open-Meteo wind speed
+- Moss time-of-day unlock greeting (`greeting_on_unlock`)
+- GitHub Actions CI workflow
+
+## v1.1.0
+- Global GSettings keyboard shortcuts (`Super + Shift + A/F/W`)
+- Wallpaper-synced `"auto"` color scheme with live `gsettings` wallpaper watcher
+- IP-based auto-city weather fallback, relative Agenda countdown badges, configurable `focus_min` / `break_min`
+- Lock-screen Moss (`moss.show_on_lock_screen`) and **Summarize my day** menu action
