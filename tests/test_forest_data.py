@@ -39,18 +39,18 @@ class TestForestDataConfig(unittest.TestCase):
 
     def test_set_and_get_config_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
-            old_cfg_paths = forest_data.CONFIG_PATHS
+            old_cfg_paths = forest_data.config_mod.CONFIG_PATHS
             try:
                 cfg_file = Path(tmp) / "config.json"
                 cfg_file.write_text('{"city": "Pune"}', encoding="utf-8")
-                forest_data.CONFIG_PATHS = [cfg_file]
+                forest_data.config_mod.CONFIG_PATHS = [cfg_file]
                 res = forest_data.handle_config({"city": "Pune"}, "set", "moss_keep_running_on_lock=true")
                 self.assertTrue(res["ok"])
                 self.assertIs(res["value"], True)
                 saved = json.loads(cfg_file.read_text(encoding="utf-8"))
                 self.assertIs(saved["moss_keep_running_on_lock"], True)
             finally:
-                forest_data.CONFIG_PATHS = old_cfg_paths
+                forest_data.config_mod.CONFIG_PATHS = old_cfg_paths
 
 
 if __name__ == "__main__":

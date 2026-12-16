@@ -40,6 +40,8 @@ Options:
       --github <user>      GitHub username for contributions widget
       --clock <12|24>      Clock format: 12 or 24 (default: 24)
       --moss <on|off>      Enable/disable Moss desktop companion (default: on)
+      --moss-lock <on|off> Keep Moss running on lock screen (default: off)
+      --disable-widgets <list> Comma-separated widget keys to disable
       --freellm-url <url>  FreeLLM API base URL (default: http://127.0.0.1:3001)
       --freellm-key <key>  FreeLLM API key
       --ha-url <url>       Home Assistant URL (default: http://127.0.0.1:8123)
@@ -58,7 +60,7 @@ EOF
 QUICK=0
 INSTALL_DEPS=0
 SKIP_DEPS=0
-OPT_CITY="" OPT_GITHUB="" OPT_CLOCK="" OPT_MOSS=""
+OPT_CITY="" OPT_GITHUB="" OPT_CLOCK="" OPT_MOSS="" OPT_MOSS_LOCK="" OPT_DISABLE_WIDGETS=""
 OPT_FREELLM_URL="" OPT_FREELLM_KEY=""
 OPT_HA_URL="" OPT_HA_TOKEN=""
 OPT_RSS_URL="" OPT_RAIL_LABEL=""
@@ -72,6 +74,8 @@ while [[ $# -gt 0 ]]; do
     --github)       OPT_GITHUB="${2:?Missing value for --github}"; shift 2 ;;
     --clock)        OPT_CLOCK="${2:?Missing value for --clock}"; shift 2 ;;
     --moss)         OPT_MOSS="${2:?Missing value for --moss}"; shift 2 ;;
+    --moss-lock)    OPT_MOSS_LOCK="${2:?Missing value for --moss-lock}"; shift 2 ;;
+    --disable-widgets) OPT_DISABLE_WIDGETS="${2:?Missing value for --disable-widgets}"; shift 2 ;;
     --freellm-url)  OPT_FREELLM_URL="${2:?Missing value for --freellm-url}"; shift 2 ;;
     --freellm-key)  OPT_FREELLM_KEY="${2:?Missing value for --freellm-key}"; shift 2 ;;
     --ha-url)       OPT_HA_URL="${2:?Missing value for --ha-url}"; shift 2 ;;
@@ -259,13 +263,14 @@ FINAL_RAIL_LABEL="${OPT_RAIL_LABEL:-$CUR_RAIL_LABEL}"
   "$FINAL_CITY" "$FINAL_GITHUB" "$FINAL_CLOCK" "$FINAL_MOSS" \
   "$FINAL_FREELLM_URL" "$FINAL_FREELLM_KEY" \
   "$FINAL_HA_URL" "$FINAL_HA_TOKEN" \
-  "$FINAL_RSS_URL" "$FINAL_RAIL_LABEL" << 'PY'
+  "$FINAL_RSS_URL" "$FINAL_RAIL_LABEL" \
+  "$OPT_MOSS_LOCK" "$OPT_DISABLE_WIDGETS" << 'PY'
 import json, sys
 from pathlib import Path
 
 user_p = Path(sys.argv[1])
 repo_p = Path(sys.argv[2])
-city, github, clock_fmt, moss_yn, fl_url, fl_key, ha_url, ha_tok, rss_url, rail_lbl = sys.argv[3:13]
+city, github, clock_fmt, moss_yn, fl_url, fl_key, ha_url, ha_tok, rss_url, rail_lbl, moss_lock, dis_widgets = sys.argv[3:15]
 
 cfg = {}
 for p in (repo_p, user_p):
@@ -278,7 +283,16 @@ for p in (repo_p, user_p):
 cfg["city"] = city
 cfg["github_username"] = github
 cfg["clock_24h"] = (clock_fmt.strip() != "12")
-cfg["moss_enabled"] = (moss_yn.strip().lower() not in ("off", "false", "0", "no", "n"))
+moss_on = (moss_yn.strip().lower() not in ("off", "false", "0", "no", "n"))
+cfg["moss_enabled"] = moss_on
+cfg.setdefault("widgets", {})
+cfg["widgets"]["moss"] = moss_on
+if moss_lock.strip():
+    cfg["moss_keep_running_on_lock"] = (moss_lock.strip().lower() in ("on", "true", "1", "yes", "y"))
+for wkey in [w.strip() for w in dis_widgets.split(",") if w.strip()]:
+    cfg["widgets"][wkey] = False
+    if wkey == "moss":
+        cfg["moss_enabled"] = False
 cfg["freellm_url"] = fl_url
 cfg["freellm_api_key"] = fl_key
 cfg["ha_url"] = ha_url
@@ -317,6 +331,8 @@ step "4/5" "Install Extension & Helpers"
 mkdir -p "$BIN_DST" "$HOME/.local/share/forest-mint" "$EXT_DST/assets"
 
 cp "$ROOT_DIR/scripts/forest_data.py" "$BIN_DST/forest_data.py"
+rm -rf "$BIN_DST/forest_mint"
+cp -r "$ROOT_DIR/scripts/forest_mint" "$BIN_DST/"
 cp "$ROOT_DIR/scripts/moss.py" "$BIN_DST/moss.py"
 cp "$ROOT_DIR/scripts/forest-mint-moss" "$BIN_DST/forest-mint-moss"
 chmod +x "$BIN_DST/forest_data.py" "$BIN_DST/moss.py" "$BIN_DST/forest-mint-moss"
@@ -324,7 +340,7 @@ ok "Installed CLI helpers to $BIN_DST"
 
 cp "$ROOT_DIR/assets/forest-wallpaper.png" "$WALLPAPER_DST"
 cp "$ROOT_DIR/extension/$EXT_UUID/metadata.json" "$EXT_DST/"
-cp "$ROOT_DIR/extension/$EXT_UUID/extension.js" "$EXT_DST/"
+cp "$ROOT_DIR/extension/$EXT_UUID/"*.js "$EXT_DST/"
 cp "$ROOT_DIR/extension/$EXT_UUID/stylesheet.css" "$EXT_DST/"
 cp "$ROOT_DIR/assets/"*.svg "$EXT_DST/assets/"
 cp "$ROOT_DIR/assets/"*.png "$EXT_DST/assets/" 2>/dev/null || true

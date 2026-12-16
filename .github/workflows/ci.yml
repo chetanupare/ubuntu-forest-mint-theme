@@ -21,7 +21,10 @@ jobs:
           python-version: "3.12"
 
       - name: Check JavaScript syntax
-        run: node --check extension/forest-mint@shalina.local/extension.js
+        run: |
+          for f in extension/forest-mint@shalina.local/*.js; do
+            node --check "$f"
+          done
 
       - name: Validate JSON files
         run: |
@@ -30,7 +33,7 @@ jobs:
           python3 -m json.tool data/todos.json > /dev/null
 
       - name: Check Python syntax
-        run: python3 -m py_compile scripts/*.py
+        run: python3 -m py_compile scripts/*.py scripts/forest_mint/*.py
 
       - name: Check Shell scripts syntax
         run: bash -n install.sh uninstall.sh scripts/forest-mint-moss

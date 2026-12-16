@@ -1,0 +1,208 @@
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Gtk from 'gi://Gtk';
+
+import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+const WIDGET_DEFS = [
+    ['clock', 'Clock', 'Upper-center oversized clock and date'],
+    ['weather', 'Weather', 'Current temperature and conditions'],
+    ['todos', 'Checklist / Todos', 'Interactive desktop checklist'],
+    ['music', 'Media Player', 'MPRIS now-playing controls and progress'],
+    ['lyrics', 'Lyrics', 'Synced lyrics line under media player'],
+    ['notifications', 'Notifications', 'Recent desktop notifications'],
+    ['agenda', 'Agenda', 'Upcoming ICS calendar events'],
+    ['system', 'System Meters', 'CPU, RAM, disk, and network meters'],
+    ['github', 'GitHub Grid', 'Contribution heatmap'],
+    ['rss', 'RSS Feed', 'Latest headlines from configured feed'],
+    ['docker', 'Docker', 'Left-rail Docker containers menu'],
+    ['smarthome', 'Smart Home', 'Left-rail Smart Home Hub menu'],
+    ['ai', 'AI Assistant', 'Left-rail FreeLLM chat toggle and box'],
+    ['moss', 'Moss Companion', 'Interactive desktop pet'],
+];
+
+export default class ForestMintPreferences extends ExtensionPreferences {
+    _configPath() {
+        return GLib.build_filenamev([GLib.get_home_dir(), '.config', 'forest-mint', 'config.json']);
+    }
+
+    _loadConfig() {
+        try {
+            const f = Gio.File.new_for_path(this._configPath());
+            if (f.query_exists(null)) {
+                const [, bytes] = f.load_contents(null);
+                return JSON.parse(new TextDecoder().decode(bytes));
+            }
+        } catch (_e) {}
+        return {};
+    }
+
+    _saveConfig(cfg) {
+        try {
+            const path = this._configPath();
+            GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o755);
+            GLib.file_set_contents(path, JSON.stringify(cfg, null, 2));
+        } catch (_e) {}
+    }
+
+    _updateConfig(mutator) {
+        const cfg = this._loadConfig();
+        mutator(cfg);
+        this._saveConfig(cfg);
+    }
+
+    fillPreferencesWindow(window) {
+        const cfg = this._loadConfig();
+
+        // 1. General Page
+        const generalPage = new Adw.PreferencesPage({
+            title: 'General',
+            icon_name: 'preferences-system-symbolic',
+        });
+
+        const displayGroup = new Adw.PreferencesGroup({title: 'Display & Clock'});
+
+        const clockRow = new Adw.SwitchRow({
+            title: '24-Hour Clock',
+            subtitle: 'Use 24-hour time format instead of 12-hour AM/PM',
+            active: cfg.clock_24h !== false,
+        });
+        clockRow.connect('notify::active', () =>
+            this._updateConfig(c => { c.clock_24h = clockRow.active; })
+        );
+        displayGroup.add(clockRow);
+
+        const railRow = new Adw.EntryRow({
+            title: 'Left Rail Label',
+            text: cfg.rail_label || 'UBUNTU 26.04 LTS PERSONAL',
+        });
+        railRow.connect('changed', () =>
+            this._updateConfig(c => { c.rail_label = railRow.text; })
+        );
+        displayGroup.add(railRow);
+        generalPage.add(displayGroup);
+
+        const feedsGroup = new Adw.PreferencesGroup({title: 'Weather & Feeds'});
+
+        const cityRow = new Adw.EntryRow({
+            title: 'Weather City',
+            text: cfg.city || 'Pune',
+        });
+        cityRow.connect('changed', () =>
+            this._updateConfig(c => { c.city = cityRow.text.trim() || 'Pune'; })
+        );
+        feedsGroup.add(cityRow);
+
+        const unitModel = new Gtk.StringList();
+        unitModel.append('celsius');
+        unitModel.append('fahrenheit');
+        const unitRow = new Adw.ComboRow({
+            title: 'Weather Unit',
+            model: unitModel,
+            selected: cfg.weather_unit === 'fahrenheit' ? 1 : 0,
+        });
+        unitRow.connect('notify::selected', () =>
+            this._updateConfig(c => {
+                c.weather_unit = unitRow.selected === 1 ? 'fahrenheit' : 'celsius';
+            })
+        );
+        feedsGroup.add(unitRow);
+
+        const ghRow = new Adw.EntryRow({
+            title: 'GitHub Username',
+            text: cfg.github_username || '',
+        });
+        ghRow.connect('changed', () =>
+            this._updateConfig(c => { c.github_username = ghRow.text.trim(); })
+        );
+        feedsGroup.add(ghRow);
+
+        const rssRow = new Adw.EntryRow({
+            title: 'RSS Feed URL',
+            text: cfg.rss_url || 'https://hnrss.org/frontpage',
+        });
+        rssRow.connect('changed', () =>
+            this._updateConfig(c => { c.rss_url = rssRow.text.trim(); })
+        );
+        feedsGroup.add(rssRow);
+
+        const rssLabelRow = new Adw.EntryRow({
+            title: 'RSS Source Label',
+            text: cfg.rss_source_label || 'Hacker News',
+        });
+        rssLabelRow.connect('changed', () =>
+            this._updateConfig(c => { c.rss_source_label = rssLabelRow.text; })
+        );
+        feedsGroup.add(rssLabelRow);
+
+        generalPage.add(feedsGroup);
+        window.add(generalPage);
+
+        // 2. Moss Page
+        const mossPage = new Adw.PreferencesPage({
+            title: 'Moss',
+            icon_name: 'face-smile-symbolic',
+        });
+        const mossGroup = new Adw.PreferencesGroup({title: 'Moss Companion'});
+
+        const mossOn = (cfg.widgets && typeof cfg.widgets.moss === 'boolean')
+            ? cfg.widgets.moss
+            : (cfg.moss_enabled !== false);
+
+        const mossEnabledRow = new Adw.SwitchRow({
+            title: 'Enable Moss',
+            subtitle: 'Show the interactive Moss desktop companion',
+            active: mossOn,
+        });
+        const mossLockRow = new Adw.SwitchRow({
+            title: 'Keep Running on Lock Screen',
+            subtitle: 'Keep Moss animation timer running while screen is locked',
+            active: cfg.moss_keep_running_on_lock === true,
+        });
+        mossEnabledRow.connect('notify::active', () =>
+            this._updateConfig(c => {
+                c.moss_enabled = mossEnabledRow.active;
+                c.widgets = c.widgets || {};
+                c.widgets.moss = mossEnabledRow.active;
+            })
+        );
+        mossLockRow.connect('notify::active', () =>
+            this._updateConfig(c => {
+                c.moss_keep_running_on_lock = mossLockRow.active;
+            })
+        );
+        mossGroup.add(mossEnabledRow);
+        mossGroup.add(mossLockRow);
+        mossPage.add(mossGroup);
+        window.add(mossPage);
+
+        // 3. Widgets Page
+        const widgetsPage = new Adw.PreferencesPage({
+            title: 'Widgets',
+            icon_name: 'view-grid-symbolic',
+        });
+        const widgetsGroup = new Adw.PreferencesGroup({
+            title: 'Desktop & Rail Widgets',
+            description: 'Changes apply live to your desktop',
+        });
+        const wCfg = cfg.widgets || {};
+        for (const [key, title, subtitle] of WIDGET_DEFS) {
+            const active = key === 'moss' ? mossOn : (wCfg[key] !== false);
+            const row = new Adw.SwitchRow({title, subtitle, active});
+            row.connect('notify::active', () =>
+                this._updateConfig(c => {
+                    c.widgets = c.widgets || {};
+                    c.widgets[key] = row.active;
+                    if (key === 'moss') {
+                        c.moss_enabled = row.active;
+                        mossEnabledRow.active = row.active;
+                    }
+                })
+            );
+            widgetsGroup.add(row);
+        }
+        widgetsPage.add(widgetsGroup);
+        window.add(widgetsPage);
+    }
+}

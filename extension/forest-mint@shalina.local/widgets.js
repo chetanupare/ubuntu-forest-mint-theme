@@ -1,0 +1,699 @@
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
+import St from 'gi://St';
+
+export class WidgetsMixin {
+    _buildCenterClock(monitor, railW, scale) {
+        const w = Math.round(720 * scale);
+        const box = new St.BoxLayout({
+            vertical: true,
+            reactive: false,
+            width: w,
+            x: railW + Math.round((monitor.width - railW - w) / 2),
+            y: Math.round(112 * scale),
+        });
+        this._dateLabel = new St.Label({ text: '', style_class: 'fm-date-label', x_align: Clutter.ActorAlign.CENTER });
+        this._clockLabel = new St.Label({
+            text: '',
+            style_class: 'fm-clock-label',
+            x_align: Clutter.ActorAlign.CENTER,
+            style: `font-size: ${Math.round(184 * scale)}px;`,
+        });
+        this._clockLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        box.add_child(this._dateLabel);
+        box.add_child(this._clockLabel);
+        this._widgetOn('clock', box);
+        this._desktopLayer.add_child(box);
+    }
+
+    _updateClock() {
+        const now = GLib.DateTime.new_now_local();
+        const dayName = DAYS_EN[now.get_day_of_week() % 7];
+        const dayNum = now.get_day_of_month();
+        const monthName = MONTHS_EN[now.get_month() - 1];
+        this._dateLabel.set_text(`${dayName} ${dayNum} ${monthName}`);
+
+        const use24 = this._cfg.clock_24h !== false;
+        let hh;
+        let suffix = '';
+        if (use24) {
+            hh = String(now.get_hour()).padStart(2, '0');
+        } else {
+            let h = now.get_hour() % 12;
+            if (h === 0)
+                h = 12;
+            hh = String(h);
+            suffix = now.get_hour() < 12 ? ' AM' : ' PM';
+        }
+        const mm = String(now.get_minute()).padStart(2, '0');
+        this._clockLabel.set_text(`${hh}:${mm}${suffix}`);
+
+        this._railDateLbl.set_text(`${String(dayNum).padStart(2, '0')}\n${MONTHS_SHORT_EN[now.get_month() - 1]}`);
+        this._railTimeLbl.set_text(`${hh}\n${mm}`);
+    }
+
+    _buildUpperLeft(x, y, width) {
+        const col = new St.BoxLayout({ vertical: true, x, y, width, style_class: 'fm-col-gap-lg', reactive: false });
+
+        // Weather
+        const wSec = this._makeSection('WEATHER', width, 'view-refresh-symbolic', () =>
+            this._runHelper('weather', d => this._renderWeather(d), ['--force'])
+        );
+        const wRow = new St.BoxLayout({ style_class: 'fm-row-gap-md' });
+        this._wTemp = new St.Label({ text: '--°', style_class: 'fm-weather-temp' });
+        const wInfo = new St.BoxLayout({ vertical: true, y_align: Clutter.ActorAlign.CENTER, x_expand: true });
+        this._wDesc = new St.Label({ text: 'Loading...', style_class: 'fm-weather-desc' });
+        this._wSub = new St.Label({ text: '', style_class: 'fm-weather-sub' });
+        wInfo.add_child(this._wDesc);
+        wInfo.add_child(this._wSub);
+        const iconFile = Gio.File.new_for_path(
+            GLib.build_filenamev([this.path, 'assets', 'weather-clear-day.svg'])
+        );
+        this._wIcon = new St.Icon({ gicon: new Gio.FileIcon({ file: iconFile }), icon_size: 46 });
+        wRow.add_child(this._wTemp);
+        wRow.add_child(wInfo);
+        wRow.add_child(this._wIcon);
+        wSec.add_child(wRow);
+
+        this._wForecastBox = new St.BoxLayout({ style_class: 'fm-row-gap-md' });
+        wSec.add_child(this._wForecastBox);
+        this._widgetOn('weather', wSec);
+        col.add_child(wSec);
+
+        // Checklist (input hidden until + is clicked; Escape closes)
+        const tSec = this._makeSection('TO DO', width, 'list-add-symbolic', () => {
+            this._todoEntry.visible = !this._todoEntry.visible;
+            if (this._todoEntry.visible) this._todoEntry.grab_key_focus();
+        });
+        this._todoListBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
+        tSec.add_child(this._todoListBox);
+
+        this._todoEntry = new St.Entry({
+            hint_text: 'New task (Enter to save)...',
+            style_class: 'fm-todo-entry',
+            visible: false,
+            reactive: true,
+            can_focus: true,
+        });
+        this._todoEntry.clutter_text.connect('activate', () => {
+            const txt = this._todoEntry.get_text().trim();
+            if (txt) {
+                this._todoEntry.set_text('');
+                this._todoEntry.visible = false;
+                this._runHelper('todos', d => this._renderTodos(d), ['--action', 'add', '--arg', txt]);
+            }
+        });
+        this._todoEntry.connect('key-press-event', (_a, ev) => {
+            if (ev.get_key_symbol() === Clutter.KEY_Escape) {
+                this._todoEntry.visible = false;
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        tSec.add_child(this._todoEntry);
+        this._widgetOn('todos', tSec);
+        col.add_child(tSec);
+
+        this._desktopLayer.add_child(col);
+    }
+
+    _renderWeather(d) {
+        if (!d || !d.available) {
+            this._wTemp.set_text('--°');
+            this._wDesc.set_text(d?.desc || 'Weather unavailable');
+            this._wSub.set_text(d?.city || '');
+            this._wIcon.visible = false;
+            this._wForecastBox.destroy_all_children();
+            return;
+        }
+        this._wIcon.visible = true;
+        if (d.icon) {
+            const f = Gio.File.new_for_path(GLib.build_filenamev([this.path, 'assets', d.icon]));
+            this._wIcon.gicon = new Gio.FileIcon({ file: f });
+        }
+        this._wTemp.set_text(`${d.temp}°`);
+        this._wDesc.set_text(`${d.city} • ${d.desc}`);
+        this._wSub.set_text(`Feels like ${d.apparent}° • Humidity ${d.humidity}%`);
+        this._mossWeather = { temp: Number(d.temp), desc: String(d.desc || '').toLowerCase() };
+        this._wForecastBox.destroy_all_children();
+        for (const f of d.forecast || []) {
+            const fb = new St.BoxLayout({ vertical: true, style_class: 'fm-forecast-col' });
+            const dayLbl = new St.Label({ text: f.day, style_class: 'fm-forecast-day', x_align: Clutter.ActorAlign.CENTER });
+            dayLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+            const tmpLbl = new St.Label({ text: `${f.temp}°`, style_class: 'fm-forecast-temp', x_align: Clutter.ActorAlign.CENTER });
+            fb.add_child(dayLbl);
+            fb.add_child(tmpLbl);
+            this._wForecastBox.add_child(fb);
+        }
+    }
+
+    _renderTodos(todos) {
+        this._todoListBox.destroy_all_children();
+        for (const item of todos || []) {
+            const row = new St.BoxLayout({ style_class: 'fm-todo-row', reactive: true, track_hover: true });
+            const chk = new St.Button({
+                style_class: item.done ? 'fm-todo-check fm-todo-check-done' : 'fm-todo-check',
+                y_align: Clutter.ActorAlign.CENTER,
+                can_focus: true,
+                child: item.done ? new St.Icon({ icon_name: 'object-select-symbolic', icon_size: 11 }) : null,
+            });
+            const onToggleTodo = () => {
+                const completing = !item.done;
+                this._runHelper('todos', d => {
+                    this._renderTodos(d);
+                    if (completing && this._moss) {
+                        this._moss.confetti_until = (GLib.get_monotonic_time() / 1000000.0) + 1.6;
+                        this._mossFeel('cheer', true);
+                    }
+                }, ['--action', 'toggle', '--arg', item.id]);
+            };
+            chk.connect('clicked', onToggleTodo);
+            const lbl = new St.Button({
+                label: item.text,
+                x_expand: true,
+                x_align: Clutter.ActorAlign.START,
+                can_focus: true,
+                style_class: item.done ? 'fm-todo-text fm-todo-text-done' : 'fm-todo-text',
+            });
+            lbl.connect('clicked', onToggleTodo);
+            const del = new St.Button({
+                style_class: 'fm-todo-del',
+                opacity: 0,
+                can_focus: true,
+                child: new St.Icon({ icon_name: 'window-close-symbolic', icon_size: 12 }),
+            });
+            del.connect('clicked', () =>
+                this._runHelper('todos', d => this._renderTodos(d), ['--action', 'delete', '--arg', item.id])
+            );
+            row.connect('notify::hover', () => {
+                del.opacity = row.hover ? 255 : 0;
+            });
+            del.connect('key-focus-in', () => { del.opacity = 255; });
+            del.connect('key-focus-out', () => { if (!row.hover) del.opacity = 0; });
+            row.add_child(chk);
+            row.add_child(lbl);
+            row.add_child(del);
+            this._todoListBox.add_child(row);
+        }
+    }
+
+    _buildLowerLeft(x, screenH, scale) {
+        const width = Math.round(330 * scale);
+        const box = new St.BoxLayout({
+            vertical: true,
+            x,
+            y: screenH - Math.round(280 * scale),
+            width,
+            style_class: 'fm-col-gap-sm',
+            reactive: false,
+        });
+
+        this._lyricBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm', visible: false });
+        this._lyricSub = new St.Label({ text: 'Synced lyrics', style_class: 'fm-lyric-sub' });
+        this._lyricMain = new St.Label({ text: '', style_class: 'fm-lyric-main' });
+        this._lyricMain.clutter_text.line_wrap = true;
+        this._lyricTrans = new St.Label({ text: '', style_class: 'fm-lyric-trans' });
+        this._lyricBox.add_child(this._lyricSub);
+        this._lyricBox.add_child(this._lyricMain);
+        this._lyricBox.add_child(this._lyricTrans);
+        box.add_child(this._lyricBox);
+        this._widgetOn('lyrics', this._lyricBox);
+
+        const npSec = this._makeSection('NOW PLAYING', width);
+        const npRow = new St.BoxLayout({ style_class: 'fm-row-gap-md', y_align: Clutter.ActorAlign.CENTER });
+
+        const infoCol = new St.BoxLayout({ vertical: true, x_expand: true, style_class: 'fm-col-gap-sm' });
+        this._trackTitle = new St.Label({ text: 'Player idle', style_class: 'fm-track-title' });
+        this._trackTitle.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this._trackArtist = new St.Label({ text: 'Open AI mic & say "play <song>"', style_class: 'fm-track-artist' });
+        this._trackArtist.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+
+        const ctrlRow = new St.BoxLayout({ style_class: 'fm-row-gap-sm', reactive: true, y_align: Clutter.ActorAlign.CENTER });
+        this._timePos = new St.Label({ text: '0:00', style_class: 'fm-weather-sub' });
+        const prevBtn = this._makeIconBtn('media-skip-backward-symbolic', 'fm-media-btn', () =>
+            this._runHelper('mpris-action', () => { }, ['--action', 'Previous'])
+        );
+        this._playIcon = new St.Icon({ icon_name: 'media-playback-start-symbolic', icon_size: 14 });
+        const playBtn = new St.Button({ style_class: 'fm-media-btn', reactive: true, child: this._playIcon });
+        playBtn.connect('clicked', () => {
+            if (!this._isPlaying && this._lastTrackQuery)
+                this._runHelper('mpris-action', () => { }, ['--action', 'PlayLast', '--arg', this._lastTrackQuery]);
+            else
+                this._runHelper('mpris-action', () => { }, ['--action', 'PlayPause']);
+        });
+        const nextBtn = this._makeIconBtn('media-skip-forward-symbolic', 'fm-media-btn', () =>
+            this._runHelper('mpris-action', () => { }, ['--action', 'Next'])
+        );
+        this._timeLen = new St.Label({ text: '0:00', style_class: 'fm-weather-sub' });
+        this._liveBadge = new St.Label({ text: 'LIVE', style_class: 'fm-live-badge', visible: false });
+
+        ctrlRow.add_child(this._timePos);
+        ctrlRow.add_child(prevBtn);
+        ctrlRow.add_child(playBtn);
+        ctrlRow.add_child(nextBtn);
+        ctrlRow.add_child(this._timeLen);
+        ctrlRow.add_child(this._liveBadge);
+
+        this._mediaBarTrack = new St.Widget({ style_class: 'fm-meter-track', width: Math.round(240 * scale) });
+        this._mediaBarFill = new St.Widget({ style_class: 'fm-meter-fill', width: 0 });
+        this._mediaBarTrack.add_child(this._mediaBarFill);
+
+        infoCol.add_child(this._trackTitle);
+        infoCol.add_child(this._trackArtist);
+        infoCol.add_child(ctrlRow);
+        infoCol.add_child(this._mediaBarTrack);
+
+        npRow.add_child(infoCol);
+        npSec.add_child(npRow);
+        box.add_child(npSec);
+        this._widgetOn('music', npSec);
+
+        // Companion character/cat illustration removed (user preference: keep the music player clean)
+
+        this._desktopLayer.add_child(box);
+    }
+
+    _fmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    _renderControls(d) {
+        if (!d) return;
+        const pct = Math.max(0, Math.min(100, d.volume ?? 50));
+        if (this._volPopFill)
+            this._volPopFill.width = Math.round(95 * (pct / 100));
+        if (this._volMenuLbl)
+            this._volMenuLbl.set_text(d.muted ? 'Volume: Muted' : `Volume: ${pct}%`);
+
+        const bpct = Math.max(1, Math.min(100, d.brightness ?? 70));
+        if (this._brightFill)
+            this._brightFill.width = Math.round(110 * (bpct / 100));
+        if (this._brightMenuLbl)
+            this._brightMenuLbl.set_text(`Brightness: ${bpct}%`);
+
+        const volIconName = d.muted
+            ? 'audio-volume-muted-symbolic'
+            : (pct > 65 ? 'audio-volume-high-symbolic' : (pct > 25 ? 'audio-volume-medium-symbolic' : 'audio-volume-low-symbolic'));
+        if (this._railVolIcon)
+            this._railVolIcon.icon_name = volIconName;
+
+        if (this._railWifiIcon && this._railWifiBtn) {
+            this._railWifiIcon.icon_name = d.wifi ? 'network-wireless-signal-excellent-symbolic' : 'network-wireless-offline-symbolic';
+            this._railWifiBtn.style_class = d.wifi ? 'fm-rail-btn' : 'fm-rail-btn fm-rail-btn-off';
+        }
+        if (this._railBtIcon && this._railBtBtn) {
+            this._railBtIcon.icon_name = d.bt ? 'bluetooth-active-symbolic' : 'bluetooth-disabled-symbolic';
+            this._railBtBtn.style_class = d.bt ? 'fm-rail-btn' : 'fm-rail-btn fm-rail-btn-off';
+        }
+    }
+
+    _renderMpris(d) {
+        if (!d || !d.playing) {
+            this._isPlaying = false;
+            this._playIcon.icon_name = 'media-playback-start-symbolic';
+            this._lyricBox.visible = false;
+            this._liveBadge.visible = false;
+            const lt = d?.last_track;
+            if (lt && lt.title) {
+                this._lastTrackQuery = lt.query || lt.title;
+                this._trackTitle.set_text(lt.title);
+                this._trackArtist.set_text(lt.artist || 'Paused');
+                this._timePos.set_text('0:00');
+                this._timeLen.visible = true;
+                this._timeLen.set_text('0:00');
+                this._mediaBarTrack.visible = true;
+                this._mediaBarFill.width = 0;
+            } else {
+                this._lastTrackQuery = '';
+                this._trackTitle.set_text('No track selected');
+                this._trackArtist.set_text('Say "play <song>" in AI Assistant');
+                this._timePos.set_text('0:00');
+                this._timeLen.visible = false;
+                this._mediaBarTrack.visible = false;
+            }
+            return;
+        }
+        this._lastTrackQuery = '';
+        const prevTrack = this._mossTrackTitle || '';
+        this._isPlaying = d.status === 'Playing';
+        this._mossTrackTitle = d.title || '';
+        if (this._isPlaying && d.title && prevTrack && prevTrack !== d.title && this._moss)
+            this._mossFeel('cheer', true);
+        this._playIcon.icon_name = this._isPlaying
+            ? 'media-playback-pause-symbolic'
+            : 'media-playback-start-symbolic';
+        this._trackTitle.set_text(d.title);
+        this._trackArtist.set_text(d.artist || '');
+        if (d.lyric && this._isWidgetEnabled('lyrics')) {
+            this._lyricBox.visible = true;
+            this._lyricMain.set_text(d.lyric);
+            this._lyricTrans.set_text(d.lyric_next || '');
+        } else {
+            this._lyricBox.visible = false;
+        }
+        this._timePos.set_text(this._fmtTime(d.pos));
+        if (d.len > 0) {
+            this._liveBadge.visible = false;
+            this._timeLen.visible = true;
+            this._timeLen.set_text(this._fmtTime(d.len));
+            this._mediaBarTrack.visible = true;
+            const pct = Math.min(1, d.pos / d.len);
+            this._mediaBarFill.width = Math.round(240 * pct);
+        } else {
+            this._liveBadge.visible = true;
+            this._timeLen.visible = false;
+            this._mediaBarTrack.visible = false;
+        }
+    }
+
+    _buildUpperRight(x, y, width) {
+        const col = new St.BoxLayout({ vertical: true, x, y, width, style_class: 'fm-col-gap-lg', reactive: false });
+
+        // Notifications section (hidden when empty to keep layout quiet)
+        this._notifSection = this._makeSection('NOTIFICATIONS', width, 'edit-clear-all-symbolic', () => {
+            this._notifs = [];
+            this._renderNotifications();
+        });
+        this._notifListBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
+        this._notifSection.add_child(this._notifListBox);
+        col.add_child(this._notifSection);
+        this._widgetOn('notifications', this._notifSection);
+        this._renderNotifications();
+
+        // Agenda (input hidden until + is clicked)
+        const aSec = this._makeSection('AGENDA', width, 'list-add-symbolic', () => {
+            this._agendaEntry.visible = !this._agendaEntry.visible;
+            if (this._agendaEntry.visible) this._agendaEntry.grab_key_focus();
+        });
+        this._agendaBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
+        aSec.add_child(this._agendaBox);
+        this._agendaEntry = new St.Entry({
+            hint_text: '18:30 Meeting (Enter to save)...',
+            style_class: 'fm-todo-entry',
+            visible: false,
+            reactive: true,
+            can_focus: true,
+        });
+        this._agendaEntry.clutter_text.connect('activate', () => {
+            const txt = this._agendaEntry.get_text().trim();
+            if (txt) {
+                this._agendaEntry.set_text('');
+                this._agendaEntry.visible = false;
+                this._runHelper('agenda', d => this._renderAgenda(d), ['--action', 'add', '--arg', txt]);
+            }
+        });
+        this._agendaEntry.connect('key-press-event', (_a, ev) => {
+            if (ev.get_key_symbol() === Clutter.KEY_Escape) {
+                this._agendaEntry.visible = false;
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        aSec.add_child(this._agendaEntry);
+        col.add_child(aSec);
+        this._widgetOn('agenda', aSec);
+
+        // System meters
+        const sSec = this._makeSection('SYSTEM', width, 'utilities-system-monitor-symbolic', () =>
+            GLib.spawn_command_line_async('gnome-system-monitor')
+        );
+        this._sysMeters = {};
+        for (const [key, label] of [['cpu', 'CPU'], ['mem', 'Memory'], ['disk', 'Disk'], ['net', 'Network'], ['battery', 'Battery']]) {
+            const row = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER });
+            const lbl = new St.Label({ text: label, style_class: 'fm-sys-label' });
+            const track = new St.Widget({ style_class: 'fm-meter-track', width: 195, y_align: Clutter.ActorAlign.CENTER });
+            const fill = new St.Widget({ style_class: 'fm-meter-fill', width: 0 });
+            track.add_child(fill);
+            const val = new St.Label({ text: '0 %', style_class: 'fm-sys-val' });
+            row.add_child(lbl);
+            row.add_child(track);
+            row.add_child(val);
+            sSec.add_child(row);
+            this._sysMeters[key] = { fill, val };
+            if (key === 'net') {
+                this._netSubLbl = new St.Label({ text: '↓ 0.0 MB/s  ↑ 0.0 MB/s', style_class: 'fm-net-sub' });
+                sSec.add_child(this._netSubLbl);
+            }
+        }
+        col.add_child(sSec);
+        this._widgetOn('system', sSec);
+
+        this._desktopLayer.add_child(col);
+    }
+
+    _onRealtimeNotification(source, notif) {
+        const now = GLib.DateTime.new_now_local();
+        const t = `${String(now.get_hour()).padStart(2, '0')}:${String(now.get_minute()).padStart(2, '0')}`;
+        this._notifs.unshift({
+            id: `${Date.now()}-${Math.random()}`,
+            app: source?.title || 'System',
+            title: notif.title || 'Notification',
+            body: notif.bannerBodyText || '',
+            time: t,
+        });
+        if (this._notifs.length > 3)
+            this._notifs.length = 3;
+        this._renderNotifications();
+    }
+
+    _renderNotifications() {
+        if (!this._notifListBox || !this._notifSection) return;
+        this._notifListBox.destroy_all_children();
+        if (!this._notifs.length) {
+            this._notifSection.visible = false;
+            return;
+        }
+        this._notifSection.visible = true;
+        for (const n of this._notifs) {
+            const card = new St.BoxLayout({ style_class: 'fm-live-notif', reactive: true });
+            card.add_child(new St.Icon({ icon_name: 'notifications-symbolic', icon_size: 16 }));
+            const txtCol = new St.BoxLayout({ vertical: true, x_expand: true });
+            txtCol.add_child(new St.Label({ text: `${n.app} • ${n.time}`, style_class: 'fm-notif-app' }));
+            txtCol.add_child(new St.Label({ text: n.title, style_class: 'fm-track-title' }));
+            if (n.body)
+                txtCol.add_child(new St.Label({ text: n.body, style_class: 'fm-weather-sub' }));
+            const closeBtn = new St.Button({
+                style_class: 'fm-todo-del',
+                child: new St.Icon({ icon_name: 'window-close-symbolic', icon_size: 12 }),
+            });
+            closeBtn.connect('clicked', () => {
+                this._notifs = this._notifs.filter(x => x.id !== n.id);
+                this._renderNotifications();
+            });
+            card.add_child(txtCol);
+            card.add_child(closeBtn);
+            this._notifListBox.add_child(card);
+        }
+    }
+
+    _renderAgenda(d) {
+        this._agendaBox.destroy_all_children();
+        if (!d || !d.available || !(d.events || []).length) {
+            this._agendaBox.add_child(new St.Label({ text: 'No upcoming events', style_class: 'fm-muted-note' }));
+            return;
+        }
+        for (const ev of d.events) {
+            const r = new St.BoxLayout({ style_class: 'fm-todo-row', reactive: true, track_hover: true });
+            r.add_child(new St.Label({
+                text: ev.time,
+                style_class: ev.past ? 'fm-agenda-time fm-agenda-past' : 'fm-agenda-time',
+            }));
+            r.add_child(new St.Label({
+                text: ev.summary,
+                style_class: ev.past ? 'fm-agenda-title fm-agenda-past' : 'fm-agenda-title',
+                x_expand: true,
+            }));
+            if (ev.id) {
+                const del = new St.Button({
+                    style_class: 'fm-todo-del',
+                    opacity: 0,
+                    can_focus: true,
+                    child: new St.Icon({ icon_name: 'window-close-symbolic', icon_size: 12 }),
+                });
+                del.connect('clicked', () =>
+                    this._runHelper('agenda', nd => this._renderAgenda(nd), ['--action', 'delete', '--arg', ev.id])
+                );
+                r.connect('notify::hover', () => { del.opacity = r.hover ? 255 : 0; });
+                del.connect('key-focus-in', () => { del.opacity = 255; });
+                del.connect('key-focus-out', () => { if (!r.hover) del.opacity = 0; });
+                r.add_child(del);
+            }
+            this._agendaBox.add_child(r);
+        }
+    }
+
+    _renderSystem(d) {
+        if (!d) return;
+        for (const k of ['cpu', 'mem', 'disk', 'net']) {
+            const pct = Math.max(0, Math.min(100, d[k] || 0));
+            this._sysMeters[k].fill.width = Math.round(195 * (pct / 100));
+            this._sysMeters[k].val.set_text(`${pct} %`);
+        }
+        this._netSubLbl.set_text(`↓ ${d.rx_mbs} MB/s   ↑ ${d.tx_mbs} MB/s`);
+
+        const hasBat = typeof d.battery === 'number';
+        const batPct = hasBat ? Math.max(0, Math.min(100, d.battery)) : 0;
+        const stLower = (d.battery_status || '').toLowerCase();
+        const chg = stLower === 'charging' || Boolean(d.ac_online);
+        const wasChg = this._batCharging;
+        this._mossCpu = d.cpu || 0;
+        this._batPct = batPct;
+        this._batCharging = hasBat && chg;
+        if (wasChg === false && this._batCharging && this._moss) {
+            this._mossFeel('cheer', true);
+            this._mossAskFreeLLM('charger was just plugged in');
+        } else if (hasBat && !this._batCharging && batPct <= 18 && this._moss && this._moss.mood === 'calm') {
+            this._mossFeel('worried', true);
+        }
+
+        if (this._sysMeters.battery) {
+            this._sysMeters.battery.fill.width = hasBat ? Math.round(195 * (batPct / 100)) : 0;
+            this._sysMeters.battery.val.set_text(hasBat ? (chg ? `${batPct}% ⚡` : `${batPct} %`) : 'AC');
+            if (!this._batCharging)
+                this._sysMeters.battery.fill.opacity = 255;
+        }
+        if (this._railBatBtn && this._railBatIcon && this._railBatLbl) {
+            if (!hasBat) {
+                this._railBatBtn.visible = false;
+            } else {
+                this._railBatBtn.visible = true;
+                this._railBatLbl.set_text(`${batPct}%`);
+                if (chg) this._railBatLbl.add_style_class_name('fm-bat-charging');
+                else this._railBatLbl.remove_style_class_name('fm-bat-charging');
+
+                const lvl = Math.min(100, Math.max(0, Math.round(batPct / 10) * 10));
+                if (!this._batCharging) {
+                    if (this._batAnimTimer) {
+                        GLib.Source.remove(this._batAnimTimer);
+                        this._batAnimTimer = null;
+                    }
+                    this._railBatIcon.icon_name = `battery-level-${lvl}-symbolic`;
+                } else if (!this._batAnimTimer) {
+                    this._batAnimStep = 0;
+                    this._batAnimTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 450, () => {
+                        if (!this._batCharging || !this._railBatIcon) {
+                            this._batAnimTimer = null;
+                            return GLib.SOURCE_REMOVE;
+                        }
+                        const base = Math.min(90, Math.max(0, Math.floor((this._batPct || 0) / 10) * 10));
+                        const steps = [];
+                        for (let v = base; v <= 100; v += 10) steps.push(v);
+                        const cur = steps[this._batAnimStep % steps.length];
+                        this._batAnimStep++;
+                        this._railBatIcon.icon_name = `battery-level-${cur}-charging-symbolic`;
+                        if (this._sysMeters?.battery?.fill) {
+                            this._sysMeters.battery.fill.opacity = (this._batAnimStep % 2 === 0) ? 255 : 175;
+                        }
+                        return GLib.SOURCE_CONTINUE;
+                    });
+                }
+            }
+        }
+    }
+
+    _buildLowerRight(x, screenH, width, scale) {
+        const col = new St.BoxLayout({
+            vertical: true,
+            x,
+            y: screenH - Math.round(355 * scale),
+            width,
+            style_class: 'fm-col-gap-lg',
+            reactive: false,
+        });
+
+        const gSec = this._makeSection('GITHUB • CONTRIBUTIONS', width, 'emblem-symbolic-link-symbolic', () => {
+            if (this._cfg.github_username)
+                GLib.spawn_command_line_async(`xdg-open https://github.com/${this._cfg.github_username}`);
+        });
+        this._ghBody = new St.BoxLayout({ style_class: 'fm-row-gap-lg' });
+        gSec.add_child(this._ghBody);
+        col.add_child(gSec);
+        this._widgetOn('github', gSec);
+
+        const nSec = this._makeSection('TECH NEWS • DEVELOPMENT', width, 'view-refresh-symbolic', () =>
+            this._runHelper('rss', d => this._renderRss(d))
+        );
+        this._rssBody = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
+        nSec.add_child(this._rssBody);
+        col.add_child(nSec);
+        this._widgetOn('rss', nSec);
+
+        this._desktopLayer.add_child(col);
+    }
+
+    _renderGithub(d) {
+        this._ghBody.destroy_all_children();
+        if (!d || !d.available) {
+            this._ghBody.add_child(new St.Label({
+                text: d?.reason || 'GitHub data unavailable',
+                style_class: 'fm-muted-note',
+            }));
+            return;
+        }
+        const dayCol = new St.BoxLayout({ vertical: true, style_class: 'fm-gh-grid' });
+        for (const dLbl of ['Mon.', 'Tue.', 'Wed.', 'Thu.', 'Fri.', 'Sat.', 'Sun.'])
+            dayCol.add_child(new St.Label({ text: dLbl, style_class: 'fm-gh-day' }));
+
+        const grid = new St.BoxLayout({ style_class: 'fm-gh-grid' });
+        grid.add_child(dayCol);
+        const cells = d.cells || [];
+        const cols = Math.ceil(cells.length / 7);
+        for (let c = 0; c < cols; c++) {
+            const colBox = new St.BoxLayout({ vertical: true, style_class: 'fm-gh-grid' });
+            for (let r = 0; r < 7; r++) {
+                const lvl = cells[c * 7 + r] ?? 0;
+                colBox.add_child(new St.Widget({ style_class: `fm-gh-cell fm-gh-${lvl}` }));
+            }
+            grid.add_child(colBox);
+        }
+
+        const stats = new St.BoxLayout({ vertical: true, x_expand: true });
+        const numLbl = new St.Label({ text: String(d.total), style_class: 'fm-gh-big' });
+        numLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        const subLbl = new St.Label({ text: 'contributions this year', style_class: 'fm-gh-sub' });
+        subLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        stats.add_child(numLbl);
+        stats.add_child(subLbl);
+        if (d.streak)
+            stats.add_child(new St.Label({ text: `Best streak: ${d.streak} days`, style_class: 'fm-gh-stat' }));
+        if (d.repos !== null && d.repos !== undefined)
+            stats.add_child(new St.Label({ text: `${d.repos} public repos`, style_class: 'fm-gh-stat' }));
+
+        this._ghBody.add_child(grid);
+        this._ghBody.add_child(stats);
+    }
+
+    _renderRss(d) {
+        this._rssBody.destroy_all_children();
+        if (!d || !d.available || !(d.items || []).length) {
+            this._rssBody.add_child(new St.Label({
+                text: `Feed unavailable (${d?.source || 'RSS'})`,
+                style_class: 'fm-muted-note',
+            }));
+            return;
+        }
+        for (const it of d.items) {
+            const r = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER });
+            r.add_child(new St.Label({ text: it.time, style_class: 'fm-news-time' }));
+            const tLbl = new St.Label({ text: it.title, style_class: 'fm-news-title', x_expand: true });
+            tLbl.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            r.add_child(tLbl);
+            const btn = new St.Button({
+                style_class: 'fm-news-btn',
+                reactive: true,
+                x_align: Clutter.ActorAlign.START,
+                child: r,
+            });
+            if (it.url)
+                btn.connect('clicked', () => GLib.spawn_command_line_async(`xdg-open "${it.url}"`));
+            this._rssBody.add_child(btn);
+        }
+        this._rssBody.add_child(new St.Label({
+            text: `Source: ${d.source}`,
+            style_class: 'fm-muted-note',
+            x_align: Clutter.ActorAlign.END,
+        }));
+    }
+}
