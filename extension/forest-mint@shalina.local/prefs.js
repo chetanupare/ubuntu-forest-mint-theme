@@ -178,6 +178,62 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         });
         displayGroup.add(accentRow);
 
+        let bgSettings = null;
+        try {
+            bgSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.background' });
+        } catch (_e) { }
+        const curWallUri = bgSettings ? (bgSettings.get_string('picture-uri-dark') || bgSettings.get_string('picture-uri') || '') : '';
+        const wallRow = new Adw.ActionRow({
+            title: 'Desktop Wallpaper',
+            subtitle: curWallUri ? GLib.path_get_basename(curWallUri.replace(/^file:\/\//, '')) : 'Not set',
+        });
+        if (bgSettings) {
+            const chooseWallBtn = new Gtk.Button({
+                label: 'Choose Image...',
+                valign: Gtk.Align.CENTER,
+                css_classes: ['flat'],
+            });
+            chooseWallBtn.connect('clicked', () => {
+                try {
+                    const filter = new Gtk.FileFilter();
+                    filter.set_name('Images');
+                    for (const mime of ['image/png', 'image/jpeg', 'image/webp'])
+                        filter.add_mime_type(mime);
+                    const dialog = new Gtk.FileDialog({ title: 'Select Desktop Wallpaper', default_filter: filter });
+                    dialog.open(window, null, (dlg, res) => {
+                        try {
+                            const file = dlg.open_finish(res);
+                            if (file) {
+                                const uri = file.get_uri();
+                                bgSettings.set_string('picture-uri', uri);
+                                bgSettings.set_string('picture-uri-dark', uri);
+                                wallRow.subtitle = file.get_basename() || uri;
+                            }
+                        } catch (_e) { }
+                    });
+                } catch (_e) { }
+            });
+            wallRow.add_suffix(chooseWallBtn);
+
+            const defWallPath = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'forest-mint', 'forest-wallpaper.png']);
+            if (GLib.file_test(defWallPath, GLib.FileTest.EXISTS)) {
+                const rstWallBtn = new Gtk.Button({
+                    icon_name: 'edit-undo-symbolic',
+                    valign: Gtk.Align.CENTER,
+                    tooltip_text: 'Restore Forest Mint default wallpaper',
+                    css_classes: ['flat'],
+                });
+                rstWallBtn.connect('clicked', () => {
+                    const uri = `file://${defWallPath}`;
+                    bgSettings.set_string('picture-uri', uri);
+                    bgSettings.set_string('picture-uri-dark', uri);
+                    wallRow.subtitle = 'forest-wallpaper.png';
+                });
+                wallRow.add_suffix(rstWallBtn);
+            }
+        }
+        displayGroup.add(wallRow);
+
         const focusRow = Adw.SpinRow.new_with_range(5, 120, 5);
         focusRow.title = 'Focus Timer (minutes)';
         focusRow.value = Math.max(5, Math.min(120, Number(cfg.focus_min) || 25));

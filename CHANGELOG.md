@@ -2,6 +2,9 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.9.3
+- Added **Desktop Wallpaper** picker (`Choose Image...` + restore default) in Preferences (`org.gnome.desktop.background` `picture-uri` / `picture-uri-dark`) and **Change Wallpaper** shortcut in the Control Panel menu
+
 ## v1.9.2
 - Decluttered the vertical rail: kept essentials (**AI Mic**, **Sound**, **Wi-Fi**, **Bluetooth**, **Battery**, **Power**) on the rail and consolidated secondary tools (**Brightness**, **Media**, **Themes**, **Widgets**, **Docker**, **Smart Home**, **Notifications**, **Quick Settings**, **Theme Preferences**, **System Settings**) into a single **Control Panel** hub button (`open-menu-symbolic`)
 

@@ -256,6 +256,7 @@ export class RailMixin {
                     this._runHelper('mpris-action', () => { }, ['--action', 'PlayPause']);
             }],
             ['applications-graphics-symbolic', 'Color Themes', () => this._toggleThemeMenu(monitor, railW)],
+            ['preferences-desktop-wallpaper-symbolic', 'Change Wallpaper', () => GLib.spawn_command_line_async('gnome-control-center background')],
             ['view-grid-symbolic', 'Toggle Widgets', () => this._toggleWidgetsMenu(monitor, railW)],
             ['applications-engineering-symbolic', 'Docker Containers', () => this._toggleDockerMenu(monitor, railW)],
             ['go-home-symbolic', 'Smart Home Hub', () => this._toggleSmartHomeMenu(monitor, railW)],
