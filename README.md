@@ -169,6 +169,10 @@ python3 ~/.local/bin/forest_data.py docker
 
 Restores your backed-up `gsettings`, disables `forest-mint@shalina.local`, and re-enables the default Ubuntu dock and desktop icons.
 
+## Credits
+
+- Design and desktop HUD approach inspired by [caelestia-desktop-hud](https://github.com/atheon006/caelestia-desktop-hud).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
