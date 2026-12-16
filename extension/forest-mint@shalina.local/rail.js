@@ -321,6 +321,22 @@ export class RailMixin {
             });
             this._themeMenu.add_child(btn);
         }
+        if (this._cfg.theme_colors && this._cfg.theme_colors.accent) {
+            const rst = new St.Button({
+                label: `Reset accent (${this._cfg.theme_colors.accent})`,
+                style_class: 'fm-power-item',
+                reactive: true,
+                x_align: Clutter.ActorAlign.START,
+            });
+            rst.connect('clicked', () => {
+                const cfg = this._loadConfig();
+                if (cfg.theme_colors) delete cfg.theme_colors.accent;
+                this._saveConfig(cfg);
+                this._applyTheme();
+                this._renderThemeMenu();
+            });
+            this._themeMenu.add_child(rst);
+        }
     }
 
     _toggleWidgetsMenu(monitor, railW) {
@@ -411,6 +427,18 @@ export class RailMixin {
             this._renderWidgetsMenu();
         });
         this._widgetsMenu.add_child(enableAllBtn);
+
+        const refreshBtn = new St.Button({
+            label: 'Refresh all widgets',
+            style_class: 'fm-power-item',
+            reactive: true,
+            x_align: Clutter.ActorAlign.START,
+        });
+        refreshBtn.connect('clicked', () => {
+            this._widgetsMenu.visible = false;
+            this._refreshAll();
+        });
+        this._widgetsMenu.add_child(refreshBtn);
 
         this._widgetsMenu.add_child(new St.Label({text: 'PRESETS', style_class: 'fm-sec-title'}));
         for (const [pkey, preset] of Object.entries(LAYOUT_PRESETS)) {

@@ -36,7 +36,12 @@ jobs:
         run: python3 -m py_compile scripts/*.py scripts/forest_mint/*.py
 
       - name: Check Shell scripts syntax
-        run: bash -n install.sh uninstall.sh scripts/forest-mint-moss
+        run: bash -n install.sh uninstall.sh scripts/forest-mint-moss scripts/package.sh
 
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
+
+      - name: Test extension packaging
+        run: |
+          ./scripts/package.sh
+          test -s dist/forest-mint@shalina.local.shell-extension.zip

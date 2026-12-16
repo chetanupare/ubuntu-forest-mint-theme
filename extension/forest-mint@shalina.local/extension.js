@@ -73,7 +73,7 @@ export default class ForestMintExtension extends Extension {
         Main.layoutManager._backgroundGroup.add_child(this._desktopLayer);
 
         // 2. Left Vertical Rail (blurred frosted glass, chrome with struts)
-        this._buildLeftRail(monitor, railW);
+        this._safeCall('buildLeftRail', () => this._buildLeftRail(monitor, railW));
 
         // 3. Build Quieter Reference Desktop Composition
         const marginL = railW + Math.round(40 * scale);
@@ -81,13 +81,13 @@ export default class ForestMintExtension extends Extension {
         const rightColW = Math.round(360 * scale);
         const rightColX = monitor.width - rightColW - marginR;
 
-        this._buildCenterClock(monitor, railW, scale);
-        this._buildUpperLeft(marginL, Math.round(44 * scale), Math.round(320 * scale));
-        this._buildLowerLeft(marginL, monitor.height, scale);
-        this._buildAiChatWidget(monitor, railW, scale);
-        this._buildMossCompanion(monitor, railW, scale);
-        this._buildUpperRight(rightColX, Math.round(44 * scale), rightColW);
-        this._buildLowerRight(rightColX, monitor.height, rightColW, scale);
+        this._safeCall('buildCenterClock', () => this._buildCenterClock(monitor, railW, scale));
+        this._safeCall('buildUpperLeft', () => this._buildUpperLeft(marginL, Math.round(44 * scale), Math.round(320 * scale)));
+        this._safeCall('buildLowerLeft', () => this._buildLowerLeft(marginL, monitor.height, scale));
+        this._safeCall('buildAiChatWidget', () => this._buildAiChatWidget(monitor, railW, scale));
+        this._safeCall('buildMossCompanion', () => this._buildMossCompanion(monitor, railW, scale));
+        this._safeCall('buildUpperRight', () => this._buildUpperRight(rightColX, Math.round(44 * scale), rightColW));
+        this._safeCall('buildLowerRight', () => this._buildLowerRight(rightColX, monitor.height, rightColW, scale));
 
         // 4. Real-time notification listener
         if (Main.messageTray) {
@@ -113,7 +113,7 @@ export default class ForestMintExtension extends Extension {
         if (Main.sessionMode) {
             this._signals.push([Main.sessionMode, Main.sessionMode.connect('updated', () => this._onSessionModeChanged())]);
         }
-        this._onSessionModeChanged();
+        this._safeCall('onSessionModeChanged', () => this._onSessionModeChanged());
 
         // 5. Start periodic updates (intervals from config.refresh_intervals)
         const ri = this._cfg.refresh_intervals || {};
@@ -124,9 +124,9 @@ export default class ForestMintExtension extends Extension {
         const weatherSec = Math.max(60, ri.weather_sec || 900);
         const feedSec = Math.max(60, ri.github_sec || ri.rss_sec || 1800);
 
-        this._updateClock();
-        this._refreshAll();
-        this._restorePendingTimers();
+        this._safeCall('updateClock', () => this._updateClock());
+        this._safeCall('refreshAll', () => this._refreshAll());
+        this._safeCall('restorePendingTimers', () => this._restorePendingTimers());
 
         this._addTimer(clockSec, () => {
             if (!this._isLocked())
@@ -434,6 +434,15 @@ export default class ForestMintExtension extends Extension {
         } catch (_e) {
             callback(null);
             return null;
+        }
+    }
+
+    _safeCall(label, fn) {
+        try {
+            return fn();
+        } catch (e) {
+            console.error(`[forest-mint] ${label}:`, e);
+            return undefined;
         }
     }
 

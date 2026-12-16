@@ -434,8 +434,9 @@ export class MossMixin {
             y: my,
         });
         const isDocked = this._mossState.docked !== false;
+        const mName = resolveMossConfig(this._cfg).name;
         const items = [
-            ['Ask Moss how he feels', () => {
+            [`Ask ${mName} how he feels`, () => {
                 this._mossFeel('thinking', true);
                 this._mossAskFreeLLM('user asked how you feel right now', true);
             }],
@@ -448,7 +449,7 @@ export class MossMixin {
                 this._mossFeel('run', true);
             }],
             ['Dance!', () => this._mossFeel('dance', true)],
-            ['Give Moss a berry', () => {
+            [`Give ${mName} a berry`, () => {
                 this._mossRemember('berries');
                 this._mossFeel('berry', true);
             }],
@@ -474,9 +475,9 @@ export class MossMixin {
                     this._saveConfig(cfg);
                 } catch (_e) { }
                 this._onSessionModeChanged();
-                this._showToast(this._mossKeepRunningOnLock ? 'Moss will keep running on lock screen' : 'Moss will pause on lock screen');
+                this._showToast(this._mossKeepRunningOnLock ? `${mName} will keep running on lock screen` : `${mName} will pause on lock screen`);
             }],
-            ['Disable Moss', () => {
+            [`Disable ${mName}`, () => {
                 this._mossEnabled = false;
                 if (this._mossArea) this._mossArea.visible = false;
                 this._stopMossTimer();

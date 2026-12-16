@@ -213,6 +213,18 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         mossGroup.add(mossLockRow);
 
         const mc = (cfg.moss && typeof cfg.moss === 'object') ? cfg.moss : {};
+        const mossNameRow = new Adw.EntryRow({
+            title: 'Companion Name',
+            text: mc.name || 'Moss',
+        });
+        mossNameRow.connect('changed', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.name = mossNameRow.text.trim() || 'Moss';
+            })
+        );
+        mossGroup.add(mossNameRow);
+
         const skinKeys = Object.keys(MOSS_SKINS);
         const skinModel = new Gtk.StringList();
         for (const k of skinKeys) skinModel.append(MOSS_SKINS[k].label);
