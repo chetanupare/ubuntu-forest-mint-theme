@@ -17,7 +17,7 @@
 
 body {
   margin: 0;
-  font-family: "Inter", "Ubuntu", system-ui, -apple-system, sans-serif;
+  font-family: "Ubuntu", "Cantarell", system-ui, -apple-system, sans-serif;
   background: radial-gradient(circle at 18% 12%, rgba(28, 72, 58, 0.45), transparent 45%),
               radial-gradient(circle at 82% 85%, rgba(18, 52, 42, 0.4), transparent 50%),
               var(--bg);
@@ -57,7 +57,7 @@ body {
   height: 14px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 14px var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 .brand h1 {
@@ -146,9 +146,9 @@ select:focus-visible {
 }
 
 .btn-danger {
-  background: #ef4444;
-  color: #fff;
-  border-color: #ef4444;
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #dc2626;
 }
 
 .workspace {
@@ -206,7 +206,7 @@ select:focus-visible {
 
 .panel-header h2 {
   margin: 0 0 4px;
-  font-size: 1.25rem;
+  font-size: 1.55rem;
 }
 
 .panel-header p {
@@ -484,14 +484,14 @@ select:focus-visible {
 }
 
 .mock-rail {
-  width: 24px;
+  width: 34px;
   background: rgba(var(--surface-rgb), var(--surface-alpha));
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 0;
+  padding: 10px 8px;
 }
 
 .hud-mockup.rail-right .mock-rail {
