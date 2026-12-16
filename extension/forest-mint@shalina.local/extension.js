@@ -251,12 +251,13 @@ export default class ForestMintExtension extends Extension {
         }
         this._signals = [];
 
-        for (const p of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
+        for (const p of [this._hubMenu, this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
             if (p) {
                 Main.uiGroup.remove_child(p);
                 p.destroy();
             }
         }
+        this._hubMenu = null;
         this._powerMenu = null;
         this._volMenu = null;
         this._brightMenu = null;

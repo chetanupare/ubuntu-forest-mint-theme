@@ -118,19 +118,7 @@ export class RailMixin {
         this._leftRail.add_child(this._railDateLbl);
         this._leftRail.add_child(this._railTimeLbl);
 
-        // Docker, Smart Home & AI Assistant rail buttons
-        this._railDockerBtn = this._makeIconBtn('applications-engineering-symbolic', 'fm-rail-btn', () =>
-            this._toggleDockerMenu(monitor, railW)
-        );
-        this._widgetOn('docker', this._railDockerBtn);
-        this._leftRail.add_child(this._railDockerBtn);
-
-        this._railSmartHomeBtn = this._makeIconBtn('go-home-symbolic', 'fm-rail-btn', () =>
-            this._toggleSmartHomeMenu(monitor, railW)
-        );
-        this._widgetOn('smarthome', this._railSmartHomeBtn);
-        this._leftRail.add_child(this._railSmartHomeBtn);
-
+        // AI Assistant Mic
         this._railAiBtn = this._makeIconBtn('audio-input-microphone-symbolic', 'fm-rail-ai', () => {
             if (this._aiBox) {
                 const opening = !this._aiBox.visible;
@@ -144,34 +132,6 @@ export class RailMixin {
         });
         this._widgetOn('ai', this._railAiBtn);
         this._leftRail.add_child(this._railAiBtn);
-
-        // Quick Media Play/Pause
-        this._railMediaIcon = new St.Icon({ icon_name: 'media-playback-start-symbolic', icon_size: 17 });
-        this._railMediaBtn = new St.Button({
-            style_class: 'fm-rail-btn',
-            x_align: Clutter.ActorAlign.CENTER,
-            child: this._railMediaIcon,
-        });
-        this._railMediaBtn.connect('clicked', () => {
-            if (!this._isPlaying && this._lastTrackQuery)
-                this._runHelper('mpris-action', () => { }, ['--action', 'PlayLast', '--arg', this._lastTrackQuery]);
-            else
-                this._runHelper('mpris-action', () => { }, ['--action', 'PlayPause']);
-        });
-        this._widgetOn('music', this._railMediaBtn);
-        this._leftRail.add_child(this._railMediaBtn);
-
-        // Notifications & Quick Settings
-        this._leftRail.add_child(
-            this._makeIconBtn('notifications-symbolic', 'fm-rail-btn', () =>
-                Main.panel.statusArea.dateMenu?.menu.toggle()
-            )
-        );
-        this._leftRail.add_child(
-            this._makeIconBtn('preferences-other-symbolic', 'fm-rail-btn', () =>
-                Main.panel.statusArea.quickSettings?.menu.toggle()
-            )
-        );
 
         // Volume popover + scroll
         this._railVolIcon = new St.Icon({ icon_name: 'audio-volume-high-symbolic', icon_size: 17 });
@@ -190,20 +150,6 @@ export class RailMixin {
             return Clutter.EVENT_STOP;
         });
         this._leftRail.add_child(this._railVolBtn);
-
-        // Brightness popover + scroll
-        const brightBtn = this._makeIconBtn('display-brightness-symbolic', 'fm-rail-btn', () =>
-            this._toggleBrightMenu(monitor, railW)
-        );
-        brightBtn.connect('scroll-event', (_a, ev) => {
-            const dir = ev.get_scroll_direction();
-            if (dir === Clutter.ScrollDirection.UP)
-                this._runHelper('control', d => this._renderControls(d), ['--action', 'bright-up']);
-            else if (dir === Clutter.ScrollDirection.DOWN)
-                this._runHelper('control', d => this._renderControls(d), ['--action', 'bright-down']);
-            return Clutter.EVENT_STOP;
-        });
-        this._leftRail.add_child(brightBtn);
 
         // Wi-Fi popover
         this._railWifiIcon = new St.Icon({ icon_name: 'network-wireless-signal-excellent-symbolic', icon_size: 17 });
@@ -243,27 +189,13 @@ export class RailMixin {
         );
         this._leftRail.add_child(this._railBatBtn);
 
-        // Settings, Theme, Widgets toggle, Config editor & Power
+        // Single Control Center Hub icon (opens all secondary options)
         this._leftRail.add_child(
-            this._makeIconBtn('applications-graphics-symbolic', 'fm-rail-btn', () =>
-                this._toggleThemeMenu(monitor, railW)
+            this._makeIconBtn('open-menu-symbolic', 'fm-rail-btn', () =>
+                this._toggleHubMenu(monitor, railW)
             )
         );
-        this._leftRail.add_child(
-            this._makeIconBtn('view-grid-symbolic', 'fm-rail-btn', () =>
-                this._toggleWidgetsMenu(monitor, railW)
-            )
-        );
-        this._leftRail.add_child(
-            this._makeIconBtn('preferences-system-symbolic', 'fm-rail-btn', () =>
-                GLib.spawn_command_line_async('gnome-control-center')
-            )
-        );
-        this._leftRail.add_child(
-            this._makeIconBtn('preferences-desktop-theme-symbolic', 'fm-rail-btn', () =>
-                this.openPreferences()
-            )
-        );
+
         this._leftRail.add_child(
             this._makeIconBtn('system-shutdown-symbolic', 'fm-rail-btn fm-rail-power', () =>
                 this._togglePowerMenu(monitor, railW)
@@ -291,10 +223,61 @@ export class RailMixin {
     }
 
     _hideAllMenus(except = null) {
-        for (const m of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
+        for (const m of [this._hubMenu, this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
             if (m && m !== except)
                 m.visible = false;
         }
+    }
+
+    _toggleHubMenu(monitor, railW) {
+        if (this._hubMenu) {
+            const show = !this._hubMenu.visible;
+            this._hideAllMenus(this._hubMenu);
+            this._hubMenu.visible = show;
+            return;
+        }
+        const menuW = 240;
+        this._hubMenu = new St.BoxLayout({
+            vertical: true,
+            style_class: 'fm-power-menu',
+            reactive: true,
+            width: menuW,
+            x: this._railMenuX(monitor, railW, menuW),
+            y: Math.max(monitor.y + 12, monitor.y + monitor.height - 420),
+        });
+        this._hubMenu.add_child(new St.Label({ text: 'CONTROL PANEL', style_class: 'fm-sec-header' }));
+
+        const items = [
+            ['display-brightness-symbolic', 'Brightness', () => this._toggleBrightMenu(monitor, railW)],
+            ['media-playback-start-symbolic', 'Play / Pause Media', () => {
+                if (!this._isPlaying && this._lastTrackQuery)
+                    this._runHelper('mpris-action', () => { }, ['--action', 'PlayLast', '--arg', this._lastTrackQuery]);
+                else
+                    this._runHelper('mpris-action', () => { }, ['--action', 'PlayPause']);
+            }],
+            ['applications-graphics-symbolic', 'Color Themes', () => this._toggleThemeMenu(monitor, railW)],
+            ['view-grid-symbolic', 'Toggle Widgets', () => this._toggleWidgetsMenu(monitor, railW)],
+            ['applications-engineering-symbolic', 'Docker Containers', () => this._toggleDockerMenu(monitor, railW)],
+            ['go-home-symbolic', 'Smart Home Hub', () => this._toggleSmartHomeMenu(monitor, railW)],
+            ['notifications-symbolic', 'Notifications & Calendar', () => Main.panel.statusArea.dateMenu?.menu.toggle()],
+            ['preferences-other-symbolic', 'GNOME Quick Settings', () => Main.panel.statusArea.quickSettings?.menu.toggle()],
+            ['preferences-desktop-theme-symbolic', 'Theme Preferences', () => this.openPreferences()],
+            ['preferences-system-symbolic', 'System Settings', () => GLib.spawn_command_line_async('gnome-control-center')],
+        ];
+        for (const [iconName, label, fn] of items) {
+            const row = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER });
+            row.add_child(new St.Icon({ icon_name: iconName, icon_size: 15 }));
+            row.add_child(new St.Label({ text: label }));
+            const btn = new St.Button({ style_class: 'fm-power-item', reactive: true, child: row });
+            btn.connect('clicked', () => {
+                this._hubMenu.visible = false;
+                fn();
+            });
+            this._hubMenu.add_child(btn);
+        }
+        this._attachEscapeClose(this._hubMenu);
+        this._hideAllMenus(this._hubMenu);
+        Main.uiGroup.add_child(this._hubMenu);
     }
 
     _toggleThemeMenu(monitor, railW) {
