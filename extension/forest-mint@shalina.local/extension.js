@@ -489,10 +489,15 @@ export default class ForestMintExtension extends Extension {
             if (theme && theme.load_stylesheet(file)) {
                 this._themeCssFile = file;
             }
-            if (this._desktopLayer)
-                this._desktopLayer.queue_relayout();
-            if (this._leftRail)
-                this._leftRail.queue_relayout();
+            for (const root of [this._desktopLayer, this._leftRail, this._hubMenu, this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
+                if (root) {
+                    try {
+                        root.add_style_class_name('fm-theme-refresh');
+                        root.remove_style_class_name('fm-theme-refresh');
+                        root.queue_relayout();
+                    } catch (_e) { }
+                }
+            }
         } catch (_e) { }
     }
 

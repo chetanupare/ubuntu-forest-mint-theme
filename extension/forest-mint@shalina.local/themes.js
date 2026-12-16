@@ -200,47 +200,47 @@ export function buildThemeCss(cfg = {}) {
     background-color: rgba(${t.surface_rgb}, ${t.surface_alpha});
     border-right: 1px solid rgba(${t.accent_rgb}, 0.16);
 }
-.fm-rail-launcher { background-color: ${t.accent}; color: ${t.accent_fg}; }
-.fm-rail-launcher:hover { background-color: ${t.accent_soft}; }
-.fm-rail-apps {
+.fm-rail .fm-rail-launcher { background-color: ${t.accent}; color: ${t.accent_fg}; }
+.fm-rail .fm-rail-launcher:hover { background-color: ${t.accent_soft}; }
+.fm-rail .fm-rail-apps {
     background-color: rgba(${t.accent_rgb}, 0.14);
     border: 1px solid rgba(${t.accent_rgb}, 0.30);
     color: ${t.accent};
 }
-.fm-rail-apps:hover { background-color: rgba(${t.accent_rgb}, 0.28); }
-.fm-ws-dot-active { background-color: ${t.accent}; }
-.fm-rail-app-btn-active {
+.fm-rail .fm-rail-apps:hover { background-color: rgba(${t.accent_rgb}, 0.28); }
+.fm-rail .fm-ws-dot-active { background-color: ${t.accent}; }
+.fm-rail .fm-rail-app-btn-active {
     background-color: rgba(${t.accent_rgb}, 0.16);
     border-left: 2px solid ${t.accent};
 }
-.fm-rail-date, .fm-power-item, .fm-weather-desc, .fm-todo-entry, .fm-media-btn, .fm-sys-val, .fm-clock-time, .fm-todo-text, .fm-agenda-title, .fm-news-title, .fm-track-title { color: ${t.text}; }
-.fm-rail-time, .fm-rail-btn:hover, .fm-power-item:hover, .fm-sec-action:hover, .fm-weather-temp, .fm-vol-btn:hover, .fm-agenda-time, .fm-rail-bat-lbl { color: ${t.accent}; }
-.fm-rail-btn, .fm-clock-date, .fm-track-artist { color: ${t.muted}; }
-.fm-docker-dot-on { background-color: ${t.accent}; }
-.fm-rail-ai {
+.fm-rail .fm-rail-date, .fm-power-menu .fm-power-item, .fm-desktop-layer .fm-weather-desc, .fm-desktop-layer .fm-todo-entry, .fm-desktop-layer .fm-media-btn, .fm-desktop-layer .fm-sys-val, .fm-desktop-layer .fm-todo-text, .fm-desktop-layer .fm-agenda-title, .fm-desktop-layer .fm-news-title, .fm-desktop-layer .fm-track-title { color: ${t.text}; }
+.fm-rail .fm-rail-time, .fm-rail .fm-rail-btn:hover, .fm-power-menu .fm-power-item:hover, .fm-desktop-layer .fm-sec-action:hover, .fm-desktop-layer .fm-weather-temp, .fm-power-menu .fm-vol-btn:hover, .fm-desktop-layer .fm-agenda-time, .fm-rail .fm-rail-bat-lbl { color: ${t.accent}; }
+.fm-rail .fm-rail-btn, .fm-desktop-layer .fm-date-label, .fm-desktop-layer .fm-track-artist { color: ${t.muted}; }
+.fm-power-menu .fm-docker-dot-on { background-color: ${t.accent}; }
+.fm-rail .fm-rail-ai {
     background-color: rgba(${t.accent_rgb}, 0.18);
     border: 1px solid rgba(${t.accent_rgb}, 0.40);
     color: ${t.accent};
 }
-.fm-rail-ai:hover { background-color: rgba(${t.accent_rgb}, 0.34); }
-.fm-power-menu, .fm-ai-box {
+.fm-rail .fm-rail-ai:hover { background-color: rgba(${t.accent_rgb}, 0.34); }
+.fm-power-menu, .fm-desktop-layer .fm-ai-box {
     background-color: rgba(${t.surface_rgb}, ${t.popover_alpha});
     border: 1px solid rgba(${t.accent_rgb}, 0.24);
 }
-.fm-clock-label { color: ${t.accent_soft}; }
-.fm-sec-header, .fm-sec-title, .fm-sec-action, .fm-forecast-day, .fm-lyric-sub { color: ${t.muted}; }
-.fm-divider { background-color: rgba(${t.accent_rgb}, 0.18); }
-.fm-todo-check { border: 1.5px solid rgba(${t.accent_rgb}, 0.55); }
-.fm-todo-check-done {
+.fm-desktop-layer .fm-clock-label { color: ${t.accent_soft}; }
+.fm-desktop-layer .fm-sec-header, .fm-power-menu .fm-sec-title, .fm-desktop-layer .fm-sec-action, .fm-desktop-layer .fm-forecast-day, .fm-desktop-layer .fm-lyric-sub { color: ${t.muted}; }
+.fm-desktop-layer .fm-divider { background-color: rgba(${t.accent_rgb}, 0.18); }
+.fm-desktop-layer .fm-todo-check { border: 1.5px solid rgba(${t.accent_rgb}, 0.55); }
+.fm-desktop-layer .fm-todo-check-done {
     background-color: ${t.accent};
     border: 1.5px solid ${t.accent};
     color: ${t.accent_fg};
 }
-.fm-lyric-trans { color: ${t.accent_soft}; }
-.fm-meter-fill { background-color: ${t.accent}; }
-.fm-gh-1 { background-color: rgba(${t.accent_rgb}, 0.25); }
-.fm-gh-2 { background-color: rgba(${t.accent_rgb}, 0.50); }
-.fm-gh-3 { background-color: rgba(${t.accent_rgb}, 0.78); }
-.fm-gh-4 { background-color: ${t.accent}; }
+.fm-desktop-layer .fm-lyric-trans { color: ${t.accent_soft}; }
+.fm-desktop-layer .fm-meter-fill, .fm-power-menu .fm-meter-fill { background-color: ${t.accent}; }
+.fm-desktop-layer .fm-gh-1 { background-color: rgba(${t.accent_rgb}, 0.25); }
+.fm-desktop-layer .fm-gh-2 { background-color: rgba(${t.accent_rgb}, 0.50); }
+.fm-desktop-layer .fm-gh-3 { background-color: rgba(${t.accent_rgb}, 0.78); }
+.fm-desktop-layer .fm-gh-4 { background-color: ${t.accent}; }
 `;
 }
