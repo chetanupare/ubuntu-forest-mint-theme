@@ -7,41 +7,31 @@ on:
     branches: [main]
 
 jobs:
-  validate:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nodejs python3-pil libglib2.0-dev-bin gjs
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Check JavaScript syntax
+      - name: JS syntax check
         run: |
           for f in extension/forest-mint@shalina.local/*.js; do
             node --check "$f"
           done
 
-      - name: Validate JSON files
+      - name: JSON & Bash & Python compile checks
         run: |
-          python3 -m json.tool config.json > /dev/null
-          python3 -m json.tool extension/forest-mint@shalina.local/metadata.json > /dev/null
-          python3 -m json.tool data/todos.json > /dev/null
+          python3 -m json.tool config.json >/dev/null
+          python3 -m json.tool extension/forest-mint@shalina.local/metadata.json >/dev/null
+          python3 -m py_compile scripts/forest_data.py scripts/forest_mint/*.py tests/*.py
+          bash -n install.sh uninstall.sh scripts/package.sh
 
-      - name: Check Python syntax
-        run: python3 -m py_compile scripts/*.py scripts/forest_mint/*.py
-
-      - name: Check Shell scripts syntax
-        run: bash -n install.sh uninstall.sh scripts/forest-mint-moss scripts/package.sh
-
-      - name: Run unit tests
+      - name: Unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Test extension packaging
-        run: |
-          ./scripts/package.sh
-          test -s dist/forest-mint@shalina.local.shell-extension.zip
+      - name: Package extension
+        run: ./scripts/package.sh

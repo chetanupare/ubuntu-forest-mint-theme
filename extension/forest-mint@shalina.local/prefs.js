@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
@@ -134,18 +135,92 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         );
         displayGroup.add(breakRow);
 
+        const autoBreakRow = new Adw.SwitchRow({
+            title: 'Auto-Start Break',
+            subtitle: 'Automatically start Break timer when a Focus session ends',
+            active: cfg.focus_auto_break === true,
+        });
+        autoBreakRow.connect('notify::active', () =>
+            this._updateConfig(c => { c.focus_auto_break = autoBreakRow.active; })
+        );
+        displayGroup.add(autoBreakRow);
+
+        const focusSoundRow = new Adw.SwitchRow({
+            title: 'Focus Completion Sound',
+            subtitle: 'Play a desktop chime when Focus or Break finishes',
+            active: cfg.focus_sound !== false,
+        });
+        focusSoundRow.connect('notify::active', () =>
+            this._updateConfig(c => { c.focus_sound = focusSoundRow.active; })
+        );
+        displayGroup.add(focusSoundRow);
+
         generalPage.add(displayGroup);
 
         const kbGroup = new Adw.PreferencesGroup({
             title: 'Keyboard Shortcuts',
-            description: 'Global shortcuts registered via GSettings (org.gnome.shell.extensions.forest-mint)',
+            description: 'Click a shortcut row and press a key combination to rebind',
         });
-        for (const [title, shortcut] of [
-            ['Toggle AI Assistant', 'Super + Shift + A'],
-            ['Start / Pause Focus Timer', 'Super + Shift + F'],
-            ['Toggle Desktop HUD Widgets', 'Super + Shift + W'],
+        let kbSettings = null;
+        try {
+            kbSettings = this.getSettings('org.gnome.shell.extensions.forest-mint');
+        } catch (_e) { }
+        for (const [key, title, defAccel] of [
+            ['toggle-ai', 'Toggle AI Assistant', '<Super><Shift>a'],
+            ['toggle-focus', 'Start / Pause Focus Timer', '<Super><Shift>f'],
+            ['toggle-widgets', 'Toggle Desktop HUD Widgets', '<Super><Shift>w'],
+            ['toggle-moss', 'Show / Hide Moss Companion', '<Super><Shift>m'],
         ]) {
-            const row = new Adw.ActionRow({ title, subtitle: shortcut });
+            const cur = kbSettings ? (kbSettings.get_strv(key)[0] || defAccel) : defAccel;
+            const row = new Adw.ActionRow({ title, subtitle: cur, activatable: Boolean(kbSettings) });
+            if (kbSettings) {
+                const resetBtn = new Gtk.Button({
+                    icon_name: 'edit-undo-symbolic',
+                    valign: Gtk.Align.CENTER,
+                    tooltip_text: `Reset to ${defAccel}`,
+                    css_classes: ['flat'],
+                });
+                resetBtn.connect('clicked', () => {
+                    kbSettings.set_strv(key, [defAccel]);
+                    row.subtitle = defAccel;
+                });
+                row.add_suffix(resetBtn);
+                row.connect('activated', () => {
+                    row.subtitle = 'Press new shortcut (Esc to cancel)...';
+                    const dlg = new Gtk.Window({
+                        transient_for: window,
+                        modal: true,
+                        title: `Set Shortcut: ${title}`,
+                        default_width: 340,
+                        default_height: 120,
+                    });
+                    const lbl = new Gtk.Label({
+                        label: 'Press the new key combination...\n(Press Escape to cancel)',
+                        justify: Gtk.Justification.CENTER,
+                    });
+                    dlg.set_child(lbl);
+                    const ctrl = new Gtk.EventControllerKey();
+                    ctrl.connect('key-pressed', (_c, keyval, _keycode, state) => {
+                        if (keyval === Gdk.KEY_Escape) {
+                            row.subtitle = kbSettings.get_strv(key)[0] || defAccel;
+                            dlg.close();
+                            return true;
+                        }
+                        const mods = state & Gtk.accelerator_get_default_mod_mask();
+                        if (!Gtk.accelerator_valid(keyval, mods))
+                            return false;
+                        const accel = Gtk.accelerator_name(keyval, mods);
+                        if (accel) {
+                            kbSettings.set_strv(key, [accel]);
+                            row.subtitle = accel;
+                            dlg.close();
+                        }
+                        return true;
+                    });
+                    dlg.add_controller(ctrl);
+                    dlg.present();
+                });
+            }
             kbGroup.add(row);
         }
         generalPage.add(kbGroup);
@@ -339,6 +414,19 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             })
         );
         mossGroup.add(showLockRow);
+
+        const greetRow = new Adw.SwitchRow({
+            title: 'Greeting on Unlock',
+            subtitle: 'Show a time-of-day greeting when unlocking your session',
+            active: mc.greeting_on_unlock !== false,
+        });
+        greetRow.connect('notify::active', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.greeting_on_unlock = greetRow.active;
+            })
+        );
+        mossGroup.add(greetRow);
 
         const sleepRow = new Adw.SpinRow({
             title: 'Sleep Timeout (seconds)',

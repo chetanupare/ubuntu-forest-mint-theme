@@ -15,6 +15,7 @@
   "ha_token": "",
   "rss_url": "https://hnrss.org/frontpage",
   "rss_source_label": "Hacker News",
+  "rss_feeds": [],
   "rail_label": "UBUNTU 26.04 LTS PERSONAL",
   "theme": "forest-mint",
   "theme_colors": {},
@@ -22,6 +23,8 @@
   "moss_keep_running_on_lock": false,
   "focus_min": 25,
   "break_min": 5,
+  "focus_auto_break": false,
+  "focus_sound": true,
   "moss": {
     "name": "Moss",
     "skin": "terracotta",
@@ -30,7 +33,8 @@
     "sleep_timeout_sec": 25,
     "show_thought_bubbles": true,
     "show_fireflies": true,
-    "show_on_lock_screen": false
+    "show_on_lock_screen": false,
+    "greeting_on_unlock": true
   },
   "refresh_intervals": {
     "clock_sec": 1,

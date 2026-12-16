@@ -177,6 +177,8 @@ All widget toggles (`widgets.*`), `moss_enabled`, `moss_keep_running_on_lock`, w
   - `Super + Shift + A` — Toggle AI Assistant
   - `Super + Shift + F` — Start / Pause Focus Timer
   - `Super + Shift + W` — Show / Hide Desktop HUD Widgets
+  - `Super + Shift + M` — Show / Hide Moss Companion
+- **Customizable Shortcuts**: Click any shortcut row in `gnome-extensions prefs forest-mint@shalina.local` to rebind or reset it.
 - **Wallpaper-Synced Theme**: Set `"theme": "auto"` (or select **Auto (Wallpaper)** in Preferences / the rail palette menu) to extract accent & surface colors directly from your GNOME wallpaper.
 
 ### Reload Extension

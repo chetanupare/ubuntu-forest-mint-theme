@@ -53,8 +53,9 @@ def get_weather(cfg, force=False):
         lat, lon = results[0]["latitude"], results[0]["longitude"]
         w_url = (
             f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
-            "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day"
-            "&daily=temperature_2m_max,weather_code&timezone=auto&forecast_days=3"
+            "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day"
+            f"&daily=temperature_2m_max,weather_code&timezone=auto&forecast_days=3"
+            f"{'&wind_speed_unit=mph' if imperial else ''}"
         )
         with urllib.request.urlopen(urllib.request.Request(w_url, headers={"User-Agent": "ForestMint/1.0"}), timeout=5) as r:
             w = json.loads(r.read().decode("utf-8"))
@@ -83,6 +84,8 @@ def get_weather(cfg, force=False):
             "temp": _conv_temp(cur["temperature_2m"], imperial),
             "apparent": _conv_temp(cur["apparent_temperature"], imperial),
             "humidity": round(cur["relative_humidity_2m"]),
+            "wind": round(cur.get("wind_speed_10m") or 0),
+            "wind_unit": "mph" if imperial else "km/h",
             "desc": WMO_EN.get(code, "Variable"),
             "code": code,
             "is_day": is_day,
@@ -308,13 +311,7 @@ def get_github(cfg):
         return {"available": False, "reason": f"GitHub data unavailable ({user})"}
 
 
-def get_rss(cfg):
-    url = (cfg.get("rss_url") or "").strip()
-    source = cfg.get("rss_source_label") or "RSS"
-    if not url:
-        return {"available": False, "source": source, "items": []}
-
-    ttl = cfg.get("refresh_intervals", {}).get("rss_sec", 1800)
+def _fetch_single_rss(url, source, ttl):
     key = hashlib.md5(url.encode()).hexdigest()[:10]
     cache_file = CACHE_DIR / f"rss_{key}.json"
     if is_fresh(cache_file, ttl):
@@ -346,7 +343,7 @@ def get_rss(cfg):
             m_time = re.search(r"(\d{2}:\d{2})", raw_date)
             t_str = m_time.group(1) if m_time else "New"
             if title:
-                items.append({"time": t_str, "title": title, "url": link})
+                items.append({"time": t_str, "title": title, "url": link, "feed": source})
         out = {"available": True, "source": source, "items": items[:4], "more": max(0, len(items) - 4)}
         write_json(cache_file, out)
         return out
@@ -356,6 +353,37 @@ def get_rss(cfg):
             cached["stale"] = True
             return cached
         return {"available": False, "source": source, "items": []}
+
+
+def get_rss(cfg):
+    ttl = cfg.get("refresh_intervals", {}).get("rss_sec", 1800)
+    feeds = cfg.get("rss_feeds") if isinstance(cfg.get("rss_feeds"), list) else []
+    valid_feeds = [
+        {"url": str(f.get("url") or "").strip(), "label": str(f.get("label") or "RSS").strip()}
+        for f in feeds if isinstance(f, dict) and str(f.get("url") or "").strip()
+    ]
+    if not valid_feeds:
+        url = (cfg.get("rss_url") or "").strip()
+        source = cfg.get("rss_source_label") or "RSS"
+        if not url:
+            return {"available": False, "source": source, "items": []}
+        return _fetch_single_rss(url, source, ttl)
+
+    if len(valid_feeds) == 1:
+        return _fetch_single_rss(valid_feeds[0]["url"], valid_feeds[0]["label"], ttl)
+
+    merged = []
+    sources = []
+    any_ok = False
+    for f in valid_feeds[:4]:
+        res = _fetch_single_rss(f["url"], f["label"], ttl)
+        if res.get("available"):
+            any_ok = True
+            sources.append(f["label"])
+            for it in res.get("items", []):
+                merged.append({**it, "title": f"[{f['label']}] {it.get('title', '')}"})
+    label = " • ".join(sources) if sources else "RSS"
+    return {"available": any_ok, "source": label, "items": merged[:4], "more": max(0, len(merged) - 4)}
 
 
 
@@ -534,7 +562,7 @@ def get_wallpaper_colors():
 
         with Image.open(path) as img:
             small = img.convert("RGB").resize((48, 48))
-            pixels = list(small.getdata())
+            pixels = list(small.get_flattened_data() if hasattr(small, "get_flattened_data") else small.getdata())
 
         best_rgb = (93, 228, 168)
         best_score = -1.0

@@ -235,6 +235,7 @@ export class MossMixin {
         if (this._leftRail)
             this._leftRail.visible = !locked;
         if (locked) {
+            this._mossWasLocked = true;
             this._hideAllMenus();
             if (this._aiBox)
                 this._aiBox.visible = false;
@@ -253,14 +254,23 @@ export class MossMixin {
                 this._stopMossTimer();
             }
         } else {
+            const unlockedFromLock = this._mossWasLocked === true;
+            this._mossWasLocked = false;
             if (this._mossArea && this._desktopLayer && this._mossArea.get_parent() !== this._desktopLayer) {
                 const p = this._mossArea.get_parent();
                 if (p) p.remove_child(this._mossArea);
                 this._desktopLayer.add_child(this._mossArea);
                 this._mossArea.reactive = true;
             }
-            if (this._mossEnabled)
+            if (this._mossEnabled) {
                 this._startMossTimer();
+                if (unlockedFromLock && mc.greeting_on_unlock !== false && this._moss) {
+                    const hr = new Date().getHours();
+                    const greet = hr < 12 ? 'Good morning!' : (hr < 18 ? 'Welcome back!' : 'Good evening!');
+                    this._mossSay?.(greet);
+                    this._mossFeel('happy', true);
+                }
+            }
             this._updateClock();
         }
     }

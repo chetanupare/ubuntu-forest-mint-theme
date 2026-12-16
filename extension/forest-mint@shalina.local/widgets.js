@@ -147,7 +147,8 @@ export class WidgetsMixin {
         }
         this._wTemp.set_text(`${d.temp}°`);
         this._wDesc.set_text(`${d.city} • ${d.desc}`);
-        this._wSub.set_text(`Feels like ${d.apparent}° • Humidity ${d.humidity}%`);
+        const windPart = (d.wind !== undefined && d.wind !== null) ? ` • Wind ${d.wind} ${d.wind_unit || 'km/h'}` : '';
+        this._wSub.set_text(`Feels like ${d.apparent}° • Humidity ${d.humidity}%${windPart}`);
         this._mossWeather = { temp: Number(d.temp), desc: String(d.desc || '').toLowerCase() };
         this._wForecastBox.destroy_all_children();
         for (const f of d.forecast || []) {
@@ -801,10 +802,22 @@ export class WidgetsMixin {
                 this._focusRunning = false;
                 this._focusTimer = null;
                 if (this._focusPlayIcon) this._focusPlayIcon.icon_name = 'media-playback-start-symbolic';
-                this._showToast(this._focusMode === 'focus' ? 'Focus session complete!' : 'Break complete!');
+                if (this._cfg?.focus_sound !== false) {
+                    try { GLib.spawn_command_line_async('canberra-gtk-play -i complete -d "Forest Mint Focus"'); } catch (_e) { }
+                }
+                const wasFocus = this._focusMode === 'focus';
+                this._showToast(wasFocus ? 'Focus session complete!' : 'Break complete!');
                 if (this._moss) {
                     this._moss.confetti_until = (GLib.get_monotonic_time() / 1000000.0) + 2.0;
                     this._mossFeel('cheer', true);
+                }
+                if (wasFocus && this._cfg?.focus_auto_break === true) {
+                    this._focusMode = 'break';
+                    if (this._focusModeBtn) this._focusModeBtn.label = 'Break';
+                    const breakMin = Math.max(1, Number(this._cfg?.break_min) || 5);
+                    this._focusSecs = breakMin * 60;
+                    if (this._focusLbl) this._focusLbl.set_text(this._fmtTime(this._focusSecs));
+                    this._toggleFocusTimer();
                 }
                 return GLib.SOURCE_REMOVE;
             }

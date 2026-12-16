@@ -125,6 +125,39 @@ class TestForestDataConfig(unittest.TestCase):
             self.assertTrue(m_get.called)
             self.assertEqual(res.get("city"), "Pune")
 
+    def test_multi_rss_feeds_merge(self):
+        from forest_mint import system as sys_mod
+        xml_a = b"<rss><channel><item><title>Alpha</title><link>https://a.example</link><pubDate>10:00</pubDate></item></channel></rss>"
+        xml_b = b"<rss><channel><item><title>Beta</title><link>https://b.example</link><pubDate>11:00</pubDate></item></channel></rss>"
+
+        class FakeResp:
+            def __init__(self, data):
+                self._data = data
+            def read(self):
+                return self._data
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        def fake_open(req, timeout=6):
+            return FakeResp(xml_a if "feed-a" in req.full_url else xml_b)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with unittest.mock.patch.object(sys_mod, "CACHE_DIR", Path(tmp)), \
+                 unittest.mock.patch("urllib.request.urlopen", side_effect=fake_open):
+                res = sys_mod.get_rss({
+                    "rss_feeds": [
+                        {"label": "A", "url": "https://feed-a.example/rss"},
+                        {"label": "B", "url": "https://feed-b.example/rss"},
+                    ]
+                })
+        self.assertTrue(res["available"])
+        self.assertEqual(res["source"], "A • B")
+        self.assertEqual(len(res["items"]), 2)
+        self.assertEqual(res["items"][0]["title"], "[A] Alpha")
+        self.assertEqual(res["items"][1]["title"], "[B] Beta")
+
 
 if __name__ == "__main__":
     unittest.main()

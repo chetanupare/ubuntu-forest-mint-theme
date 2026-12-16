@@ -43,6 +43,7 @@ export default class ForestMintExtension extends Extension {
         }
 
         const monitor = this._getTargetMonitor();
+        this._activeMonitorPref = this._cfg.preferred_monitor ?? 'primary';
         const scale = Math.min(monitor.width / 1920, monitor.height / 1080);
         const railW = Math.round(54 * scale);
 
@@ -112,6 +113,19 @@ export default class ForestMintExtension extends Extension {
 
         if (Main.sessionMode) {
             this._signals.push([Main.sessionMode, Main.sessionMode.connect('updated', () => this._onSessionModeChanged())]);
+        }
+        if (Main.layoutManager) {
+            this._signals.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => {
+                if (this._monReloadTimer) return;
+                this._monReloadTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
+                    this._monReloadTimer = null;
+                    this._safeCall('monitorsChangedReload', () => {
+                        this.disable();
+                        this.enable();
+                    });
+                    return GLib.SOURCE_REMOVE;
+                });
+            })]);
         }
         this._safeCall('onSessionModeChanged', () => this._onSessionModeChanged());
         this._safeCall('registerKeybindings', () => this._registerKeybindings());
@@ -208,6 +222,10 @@ export default class ForestMintExtension extends Extension {
             GLib.Source.remove(this._cfgReloadTimer);
             this._cfgReloadTimer = null;
         }
+        if (this._monReloadTimer) {
+            GLib.Source.remove(this._monReloadTimer);
+            this._monReloadTimer = null;
+        }
         if (this._timerId) {
             GLib.Source.remove(this._timerId);
             this._timerId = null;
@@ -287,10 +305,20 @@ export default class ForestMintExtension extends Extension {
         this._cfgReloadTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
             this._cfgReloadTimer = null;
             this._cfg = this._loadConfig();
+            const newMonPref = this._cfg.preferred_monitor ?? 'primary';
+            if (this._activeMonitorPref !== undefined && newMonPref !== this._activeMonitorPref) {
+                this._safeCall('monitorPrefReload', () => {
+                    this.disable();
+                    this.enable();
+                });
+                return GLib.SOURCE_REMOVE;
+            }
             this._mossKeepRunningOnLock = this._cfg.moss_keep_running_on_lock === true;
             this._applyTheme();
             this._applyWidgetVisibility();
             this._onSessionModeChanged();
+            if (!this._focusRunning && this._resetFocusTimer)
+                this._resetFocusTimer();
             if (this._railLabel)
                 this._railLabel.text = this._cfg.rail_label || 'UBUNTU 26.04 LTS PERSONAL';
             // Clock format applies on the next tick; weather unit on the next fetch
@@ -427,12 +455,21 @@ export default class ForestMintExtension extends Extension {
                 if (this._isLocked() || !this._desktopLayer) return;
                 this._desktopLayer.visible = !this._desktopLayer.visible;
             });
+            Main.wm.addKeybinding('toggle-moss', this._kbSettings, flags, mode, () => {
+                if (this._isLocked()) return;
+                const next = !this._isWidgetEnabled('moss');
+                this._cfg.moss_enabled = next;
+                this._cfg.widgets = this._cfg.widgets || {};
+                this._cfg.widgets.moss = next;
+                this._saveConfig(this._cfg);
+                this._applyWidgetVisibility();
+            });
         } catch (_e) { }
     }
 
     _unregisterKeybindings() {
         try {
-            for (const name of ['toggle-ai', 'toggle-focus', 'toggle-widgets'])
+            for (const name of ['toggle-ai', 'toggle-focus', 'toggle-widgets', 'toggle-moss'])
                 Main.wm.removeKeybinding(name);
         } catch (_e) { }
         this._kbSettings = null;

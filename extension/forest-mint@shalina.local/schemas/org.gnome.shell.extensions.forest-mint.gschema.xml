@@ -13,5 +13,9 @@
       <default>['&lt;Super&gt;&lt;Shift&gt;w']</default>
       <summary>Toggle the Widgets menu</summary>
     </key>
+    <key name="toggle-moss" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;m']</default>
+      <summary>Show or hide Moss companion</summary>
+    </key>
   </schema>
 </schemalist>
