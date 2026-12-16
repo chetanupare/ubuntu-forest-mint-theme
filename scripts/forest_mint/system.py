@@ -54,7 +54,7 @@ def get_weather(cfg, force=False):
         w_url = (
             f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
             "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code,is_day"
-            f"&daily=temperature_2m_max,weather_code&timezone=auto&forecast_days=3"
+            f"&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3"
             f"{'&wind_speed_unit=mph' if imperial else ''}"
         )
         with urllib.request.urlopen(urllib.request.Request(w_url, headers={"User-Agent": "ForestMint/1.0"}), timeout=5) as r:
@@ -73,10 +73,14 @@ def get_weather(cfg, force=False):
             icon_file = "weather-rain.svg"
 
         forecast = []
+        mins = daily.get("temperature_2m_min") or []
         for idx, d_str in enumerate(daily["time"][:3]):
             dt = datetime.strptime(d_str, "%Y-%m-%d")
             lbl = "TODAY" if idx == 0 else DAYS_EN[dt.weekday()]
-            forecast.append({"day": lbl, "temp": _conv_temp(daily["temperature_2m_max"][idx], imperial)})
+            entry = {"day": lbl, "temp": _conv_temp(daily["temperature_2m_max"][idx], imperial)}
+            if idx < len(mins) and mins[idx] is not None:
+                entry["min"] = _conv_temp(mins[idx], imperial)
+            forecast.append(entry)
         out = {
             "available": True,
             "city": results[0].get("name", city),

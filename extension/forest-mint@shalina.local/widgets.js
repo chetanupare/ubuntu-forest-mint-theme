@@ -155,7 +155,8 @@ export class WidgetsMixin {
             const fb = new St.BoxLayout({ vertical: true, style_class: 'fm-forecast-col' });
             const dayLbl = new St.Label({ text: f.day, style_class: 'fm-forecast-day', x_align: Clutter.ActorAlign.CENTER });
             dayLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
-            const tmpLbl = new St.Label({ text: `${f.temp}°`, style_class: 'fm-forecast-temp', x_align: Clutter.ActorAlign.CENTER });
+            const tmpText = (f.min !== undefined && f.min !== null) ? `${f.temp}°/${f.min}°` : `${f.temp}°`;
+            const tmpLbl = new St.Label({ text: tmpText, style_class: 'fm-forecast-temp', x_align: Clutter.ActorAlign.CENTER });
             fb.add_child(dayLbl);
             fb.add_child(tmpLbl);
             this._wForecastBox.add_child(fb);

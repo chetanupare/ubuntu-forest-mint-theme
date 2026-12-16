@@ -2,6 +2,12 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.5.0
+- Right-side rail popover anchoring (`_railMenuX`) across all rail and panel menus
+- 3-day weather min/max forecast (`temperature_2m_min` / `max°/min°`)
+- Moss affection stats header (`♥` loves & `🫐` berries) in right-click menu
+- Fast `./install.sh --update` flag to refresh extension, schemas, and helpers without touching config or backups
+
 ## v1.4.0
 - Configurable vertical rail edge (`rail_position`: `left` | `right`) with automatic HUD margin mirroring
 - Configurable `surface_opacity` (`0.45`–`0.95`) for frosted-glass rail, popovers, and AI chat box

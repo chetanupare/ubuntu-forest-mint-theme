@@ -34,6 +34,7 @@ Usage:
 
 Options:
   -y, --quick              Non-interactive install (keep existing config or defaults)
+      --update             Fast update: sync extension, schemas, and helpers without touching config or backups
       --install-deps       Install any missing system packages without prompting
       --skip-deps          Skip installing missing system packages
       --city <name>        Weather city (e.g. "Pune")
@@ -58,6 +59,7 @@ EOF
 }
 
 QUICK=0
+UPDATE_ONLY=0
 INSTALL_DEPS=0
 SKIP_DEPS=0
 OPT_CITY="" OPT_GITHUB="" OPT_CLOCK="" OPT_MOSS="" OPT_MOSS_LOCK="" OPT_DISABLE_WIDGETS=""
@@ -68,6 +70,7 @@ OPT_RSS_URL="" OPT_RAIL_LABEL=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -y|--quick|--yes) QUICK=1; shift ;;
+    --update)         UPDATE_ONLY=1; shift ;;
     --install-deps)   INSTALL_DEPS=1; shift ;;
     --skip-deps)      SKIP_DEPS=1; shift ;;
     --city)         OPT_CITY="${2:?Missing value for --city}"; shift 2 ;;
@@ -92,6 +95,22 @@ echo "  ╔═══════════════════════
 echo "  ║         Forest Mint Desktop — Installer          ║"
 echo "  ╚══════════════════════════════════════════════════╝"
 echo "${C_RESET}"
+
+if [[ "$UPDATE_ONLY" -eq 1 ]]; then
+  step "1/1" "Updating Extension & Helpers"
+  mkdir -p "$EXT_DST/schemas" "$BIN_DST/forest_mint"
+  cp -r "$ROOT_DIR/extension/$EXT_UUID/"* "$EXT_DST/"
+  if command -v glib-compile-schemas >/dev/null 2>&1; then
+    glib-compile-schemas "$EXT_DST/schemas"
+  fi
+  cp "$ROOT_DIR/scripts/forest_data.py" "$BIN_DST/forest_data.py"
+  cp -r "$ROOT_DIR/scripts/forest_mint/"* "$BIN_DST/forest_mint/"
+  cp "$ROOT_DIR/scripts/moss.py" "$BIN_DST/moss.py"
+  cp "$ROOT_DIR/scripts/forest-mint-moss" "$BIN_DST/forest-mint-moss"
+  chmod +x "$BIN_DST/forest_data.py" "$BIN_DST/moss.py" "$BIN_DST/forest-mint-moss"
+  ok "Updated $EXT_DST and $BIN_DST (config & backups untouched)"
+  exit 0
+fi
 
 # ── 1. System Detection & Packages ─────────────────────────────────────────
 step "1/5" "System Detection & Dependencies"

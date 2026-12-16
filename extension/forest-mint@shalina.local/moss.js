@@ -461,6 +461,11 @@ export class MossMixin {
         });
         const isDocked = this._mossState.docked !== false;
         const mName = resolveMossConfig(this._cfg).name;
+        const mem = this._mossState.memory || {};
+        this._mossMenu.add_child(new St.Label({
+            text: `${mName} • ♥ ${mem.loves || 0} • 🫐 ${mem.berries || 0}`,
+            style_class: 'fm-sec-header',
+        }));
         const items = [
             [`Ask ${mName} how he feels`, () => {
                 this._mossFeel('thinking', true);

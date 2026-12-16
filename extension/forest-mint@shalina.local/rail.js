@@ -20,6 +20,12 @@ export class RailMixin {
         return btn;
     }
 
+    _railMenuX(monitor, railW, menuW) {
+        return (this._cfg?.rail_position || 'left') === 'right'
+            ? (monitor.x + monitor.width - railW - menuW - 10)
+            : (monitor.x + railW + 10);
+    }
+
     _buildLeftRail(monitor, railW) {
         const isRight = (this._cfg?.rail_position || 'left') === 'right';
         this._leftRail = new St.BoxLayout({
@@ -291,7 +297,7 @@ export class RailMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: menuW,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, menuW),
             y: Math.max(monitor.y + 12, monitor.y + monitor.height - menuH - 16),
         });
         this._renderThemeMenu();
@@ -355,7 +361,7 @@ export class RailMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: menuW,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, menuW),
             y: Math.max(monitor.y + 12, monitor.y + monitor.height - menuH - 16),
         });
         this._renderWidgetsMenu();
@@ -487,7 +493,7 @@ export class RailMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: 220,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, 220),
             y: monitor.y + monitor.height - 320,
         });
         this._volMenuLbl = new St.Label({ text: 'Volume: --%', style_class: 'fm-track-title' });
@@ -529,7 +535,7 @@ export class RailMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: 210,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, 210),
             y: monitor.y + monitor.height - 290,
         });
         this._brightMenuLbl = new St.Label({ text: 'Brightness: --%', style_class: 'fm-track-title' });
@@ -567,7 +573,7 @@ export class RailMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: 250,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, 250),
             y: monitor.y + monitor.height - 340,
         });
         const hdr = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER });
@@ -635,7 +641,7 @@ export class RailMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: 170,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, 170),
             y: monitor.y + monitor.height - 230,
         });
         const items = [

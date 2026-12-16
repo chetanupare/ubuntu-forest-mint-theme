@@ -20,7 +20,7 @@ export class PanelsMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: 360,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, 360),
             y: monitor.y + monitor.height - 460,
         });
         const hdr = new St.BoxLayout({ style_class: 'fm-sec-row', reactive: true });
@@ -245,7 +245,7 @@ export class PanelsMixin {
             style_class: 'fm-power-menu',
             reactive: true,
             width: 340,
-            x: monitor.x + railW + 10,
+            x: this._railMenuX(monitor, railW, 340),
             y: monitor.y + monitor.height - 390,
         });
         const hdr = new St.BoxLayout({ style_class: 'fm-sec-row', reactive: true });
