@@ -6,6 +6,8 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
+import {THEME_PRESETS} from './themes.js';
+
 export class RailMixin {
     _makeIconBtn(iconName, styleClass, onClick) {
         const btn = new St.Button({
@@ -217,7 +219,12 @@ export class RailMixin {
         );
         this._leftRail.add_child(this._railBatBtn);
 
-        // Settings, Widgets toggle, Config editor & Power
+        // Settings, Theme, Widgets toggle, Config editor & Power
+        this._leftRail.add_child(
+            this._makeIconBtn('applications-graphics-symbolic', 'fm-rail-btn', () =>
+                this._toggleThemeMenu(monitor, railW)
+            )
+        );
         this._leftRail.add_child(
             this._makeIconBtn('view-grid-symbolic', 'fm-rail-btn', () =>
                 this._toggleWidgetsMenu(monitor, railW)
@@ -261,9 +268,57 @@ export class RailMixin {
     }
 
     _hideAllMenus(except = null) {
-        for (const m of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu]) {
+        for (const m of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
             if (m && m !== except)
                 m.visible = false;
+        }
+    }
+
+    _toggleThemeMenu(monitor, railW) {
+        if (this._themeMenu) {
+            const show = !this._themeMenu.visible;
+            this._hideAllMenus(this._themeMenu);
+            this._themeMenu.visible = show;
+            if (show) this._renderThemeMenu();
+            return;
+        }
+        const menuW = 210;
+        const menuH = 220;
+        this._themeMenu = new St.BoxLayout({
+            vertical: true,
+            style_class: 'fm-power-menu',
+            reactive: true,
+            width: menuW,
+            x: monitor.x + railW + 10,
+            y: Math.max(monitor.y + 12, monitor.y + monitor.height - menuH - 16),
+        });
+        this._renderThemeMenu();
+        this._attachEscapeClose(this._themeMenu);
+        this._hideAllMenus(this._themeMenu);
+        Main.uiGroup.add_child(this._themeMenu);
+    }
+
+    _renderThemeMenu() {
+        if (!this._themeMenu) return;
+        this._themeMenu.destroy_all_children();
+        this._themeMenu.add_child(new St.Label({text: 'COLOR SCHEME', style_class: 'fm-sec-title'}));
+        const cur = this._cfg.theme || 'forest-mint';
+        for (const [key, preset] of Object.entries(THEME_PRESETS)) {
+            const active = key === cur;
+            const btn = new St.Button({
+                label: `${active ? '✓' : '  '} ${preset.label}`,
+                style_class: 'fm-power-item',
+                reactive: true,
+                x_align: Clutter.ActorAlign.START,
+            });
+            btn.connect('clicked', () => {
+                const cfg = this._loadConfig();
+                cfg.theme = key;
+                this._saveConfig(cfg);
+                this._applyTheme();
+                this._renderThemeMenu();
+            });
+            this._themeMenu.add_child(btn);
         }
     }
 
@@ -276,7 +331,7 @@ export class RailMixin {
             return;
         }
         const menuW = 220;
-        const menuH = 472;
+        const menuH = 528;
         this._widgetsMenu = new St.BoxLayout({
             vertical: true,
             style_class: 'fm-power-menu',
@@ -302,9 +357,11 @@ export class RailMixin {
             ['todos', 'Checklist / Todos'],
             ['music', 'Media Player'],
             ['lyrics', 'Lyrics'],
+            ['focus', 'Focus Timer'],
             ['notifications', 'Notifications'],
             ['agenda', 'Agenda'],
             ['system', 'System Meters'],
+            ['notes', 'Quick Notes'],
             ['github', 'GitHub Grid'],
             ['rss', 'RSS Feed'],
             ['docker', 'Docker'],

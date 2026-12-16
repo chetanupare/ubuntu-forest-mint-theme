@@ -5,15 +5,19 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {THEME_PRESETS} from './themes.js';
+
 const WIDGET_DEFS = [
     ['clock', 'Clock', 'Upper-center oversized clock and date'],
     ['weather', 'Weather', 'Current temperature and conditions'],
     ['todos', 'Checklist / Todos', 'Interactive desktop checklist'],
     ['music', 'Media Player', 'MPRIS now-playing controls and progress'],
     ['lyrics', 'Lyrics', 'Synced lyrics line under media player'],
+    ['focus', 'Focus Timer', '25/5 Pomodoro focus timer'],
     ['notifications', 'Notifications', 'Recent desktop notifications'],
     ['agenda', 'Agenda', 'Upcoming ICS calendar events'],
     ['system', 'System Meters', 'CPU, RAM, disk, and network meters'],
+    ['notes', 'Quick Notes', 'Persistent desktop quick notes'],
     ['github', 'GitHub Grid', 'Contribution heatmap'],
     ['rss', 'RSS Feed', 'Latest headlines from configured feed'],
     ['docker', 'Docker', 'Left-rail Docker containers menu'],
@@ -81,6 +85,39 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             this._updateConfig(c => { c.rail_label = railRow.text; })
         );
         displayGroup.add(railRow);
+
+        const themeKeys = Object.keys(THEME_PRESETS);
+        const themeModel = new Gtk.StringList();
+        for (const k of themeKeys) themeModel.append(THEME_PRESETS[k].label);
+        const curThemeIdx = Math.max(0, themeKeys.indexOf(cfg.theme || 'forest-mint'));
+        const themeRow = new Adw.ComboRow({
+            title: 'Color Scheme',
+            model: themeModel,
+            selected: curThemeIdx,
+        });
+        themeRow.connect('notify::selected', () =>
+            this._updateConfig(c => {
+                c.theme = themeKeys[themeRow.selected] || 'forest-mint';
+            })
+        );
+        displayGroup.add(themeRow);
+
+        const accentRow = new Adw.EntryRow({
+            title: 'Custom Accent Hex (optional, e.g. #9cf6c8)',
+            text: (cfg.theme_colors && cfg.theme_colors.accent) || '',
+        });
+        accentRow.connect('changed', () => {
+            const val = accentRow.text.trim();
+            if (!val || /^#[0-9a-fA-F]{6}$/.test(val)) {
+                this._updateConfig(c => {
+                    c.theme_colors = c.theme_colors || {};
+                    if (val) c.theme_colors.accent = val;
+                    else delete c.theme_colors.accent;
+                });
+            }
+        });
+        displayGroup.add(accentRow);
+
         generalPage.add(displayGroup);
 
         const feedsGroup = new Adw.PreferencesGroup({title: 'Weather & Feeds'});

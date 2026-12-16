@@ -269,7 +269,33 @@ export class WidgetsMixin {
         box.add_child(npSec);
         this._widgetOn('music', npSec);
 
-        // Companion character/cat illustration removed (user preference: keep the music player clean)
+        // Focus / Pomodoro Timer widget
+        this._focusSecs = 25 * 60;
+        this._focusMode = 'focus';
+        this._focusRunning = false;
+        const fSec = this._makeSection('FOCUS TIMER', width, 'view-refresh-symbolic', () => this._resetFocusTimer());
+        const fRow = new St.BoxLayout({ style_class: 'fm-row-gap-md', y_align: Clutter.ActorAlign.CENTER });
+        this._focusLbl = new St.Label({ text: '25:00', style_class: 'fm-agenda-time', x_expand: true });
+        this._focusModeBtn = new St.Button({
+            label: 'Focus',
+            style_class: 'fm-media-btn',
+            reactive: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._focusModeBtn.connect('clicked', () => {
+            this._focusMode = this._focusMode === 'focus' ? 'break' : 'focus';
+            this._focusModeBtn.label = this._focusMode === 'focus' ? 'Focus' : 'Break';
+            this._resetFocusTimer();
+        });
+        this._focusPlayIcon = new St.Icon({ icon_name: 'media-playback-start-symbolic', icon_size: 14 });
+        const fPlayBtn = new St.Button({ style_class: 'fm-media-btn', reactive: true, child: this._focusPlayIcon });
+        fPlayBtn.connect('clicked', () => this._toggleFocusTimer());
+        fRow.add_child(this._focusLbl);
+        fRow.add_child(this._focusModeBtn);
+        fRow.add_child(fPlayBtn);
+        fSec.add_child(fRow);
+        this._widgetOn('focus', fSec);
+        box.add_child(fSec);
 
         this._desktopLayer.add_child(box);
     }
@@ -597,11 +623,29 @@ export class WidgetsMixin {
         const col = new St.BoxLayout({
             vertical: true,
             x,
-            y: screenH - Math.round(355 * scale),
+            y: screenH - Math.round(455 * scale),
             width,
             style_class: 'fm-col-gap-lg',
             reactive: false,
         });
+
+        const notesSec = this._makeSection('QUICK NOTES', width);
+        this._notesListBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
+        notesSec.add_child(this._notesListBox);
+        this._noteEntry = new St.Entry({
+            hint_text: '+ Add a note...',
+            style_class: 'fm-todo-entry',
+            can_focus: true,
+        });
+        this._noteEntry.clutter_text.connect('activate', () => {
+            const txt = this._noteEntry.get_text().trim();
+            if (!txt) return;
+            this._noteEntry.set_text('');
+            this._runHelper('notes', d => this._renderNotes(d), ['--action', 'add', '--arg', txt]);
+        });
+        notesSec.add_child(this._noteEntry);
+        this._widgetOn('notes', notesSec);
+        col.add_child(notesSec);
 
         const gSec = this._makeSection('GITHUB • CONTRIBUTIONS', width, 'emblem-symbolic-link-symbolic', () => {
             if (this._cfg.github_username)
@@ -695,5 +739,68 @@ export class WidgetsMixin {
             style_class: 'fm-muted-note',
             x_align: Clutter.ActorAlign.END,
         }));
+    }
+
+    _toggleFocusTimer() {
+        if (this._focusRunning) {
+            this._focusRunning = false;
+            if (this._focusTimer) {
+                GLib.Source.remove(this._focusTimer);
+                this._focusTimer = null;
+            }
+            if (this._focusPlayIcon) this._focusPlayIcon.icon_name = 'media-playback-start-symbolic';
+            return;
+        }
+        this._focusRunning = true;
+        if (this._focusPlayIcon) this._focusPlayIcon.icon_name = 'media-playback-pause-symbolic';
+        this._focusTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+            if (!this._focusRunning) return GLib.SOURCE_REMOVE;
+            this._focusSecs = Math.max(0, (this._focusSecs || 0) - 1);
+            if (this._focusLbl) this._focusLbl.set_text(this._fmtTime(this._focusSecs));
+            if (this._focusSecs === 0) {
+                this._focusRunning = false;
+                this._focusTimer = null;
+                if (this._focusPlayIcon) this._focusPlayIcon.icon_name = 'media-playback-start-symbolic';
+                this._showToast(this._focusMode === 'focus' ? 'Focus session complete!' : 'Break complete!');
+                if (this._moss) {
+                    this._moss.confetti_until = (GLib.get_monotonic_time() / 1000000.0) + 2.0;
+                    this._mossFeel('cheer', true);
+                }
+                return GLib.SOURCE_REMOVE;
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    _resetFocusTimer() {
+        this._focusRunning = false;
+        if (this._focusTimer) {
+            GLib.Source.remove(this._focusTimer);
+            this._focusTimer = null;
+        }
+        this._focusSecs = (this._focusMode === 'break' ? 5 : 25) * 60;
+        if (this._focusLbl) this._focusLbl.set_text(this._fmtTime(this._focusSecs));
+        if (this._focusPlayIcon) this._focusPlayIcon.icon_name = 'media-playback-start-symbolic';
+    }
+
+    _renderNotes(items) {
+        if (!this._notesListBox) return;
+        this._notesListBox.destroy_all_children();
+        const list = (items || []).slice(0, 4);
+        if (!list.length) {
+            this._notesListBox.add_child(new St.Label({ text: 'No notes yet', style_class: 'fm-muted-note' }));
+            return;
+        }
+        for (const it of list) {
+            const row = new St.BoxLayout({ style_class: 'fm-todo-row', reactive: true, track_hover: true });
+            const lbl = new St.Label({ text: it.text || '', style_class: 'fm-todo-text', x_expand: true });
+            lbl.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            const del = this._makeIconBtn('window-close-symbolic', 'fm-todo-del', () =>
+                this._runHelper('notes', d => this._renderNotes(d), ['--action', 'delete', '--arg', String(it.id)])
+            );
+            row.add_child(lbl);
+            row.add_child(del);
+            this._notesListBox.add_child(row);
+        }
     }
 }

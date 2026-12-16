@@ -13,6 +13,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {MossMixin} from './moss.js';
 import {PanelsMixin} from './panels.js';
 import {RailMixin} from './rail.js';
+import {buildThemeCss} from './themes.js';
 import {WidgetsMixin} from './widgets.js';
 
 function applyMixin(targetProto, MixinClass) {
@@ -44,6 +45,7 @@ export default class ForestMintExtension extends Extension {
         this._helperPath = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'forest_data.py']);
         this._configPath = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'forest-mint', 'config.json']);
         this._cfg = this._loadConfig();
+        this._applyTheme();
 
         if (Main.panel) {
             this._origPanelHeight = Main.panel.height;
@@ -206,6 +208,10 @@ export default class ForestMintExtension extends Extension {
             GLib.Source.remove(this._timerId);
             this._timerId = null;
         }
+        if (this._focusTimer) {
+            GLib.Source.remove(this._focusTimer);
+            this._focusTimer = null;
+        }
         if (this._toast) {
             try { Main.layoutManager.removeChrome(this._toast); } catch (_e) { }
             this._toast.destroy();
@@ -221,7 +227,7 @@ export default class ForestMintExtension extends Extension {
         }
         this._signals = [];
 
-        for (const p of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu]) {
+        for (const p of [this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
             if (p) {
                 Main.uiGroup.remove_child(p);
                 p.destroy();
@@ -235,7 +241,9 @@ export default class ForestMintExtension extends Extension {
         this._shMenu = null;
         this._mossMenu = null;
         this._widgetsMenu = null;
+        this._themeMenu = null;
         this._widgetActors = [];
+        this._unloadTheme();
         this._mossMenu = null;
         this._mossArea = null;
 
@@ -266,6 +274,7 @@ export default class ForestMintExtension extends Extension {
             this._cfgReloadTimer = null;
             this._cfg = this._loadConfig();
             this._mossKeepRunningOnLock = this._cfg.moss_keep_running_on_lock === true;
+            this._applyTheme();
             this._applyWidgetVisibility();
             this._onSessionModeChanged();
             if (this._railLabel)
@@ -363,6 +372,30 @@ export default class ForestMintExtension extends Extension {
         this._timers.push(id);
     }
 
+    _applyTheme() {
+        try {
+            const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+            this._unloadTheme();
+            const cssPath = GLib.build_filenamev([GLib.get_home_dir(), '.cache', 'forest-mint', 'theme-override.css']);
+            GLib.mkdir_with_parents(GLib.path_get_dirname(cssPath), 0o755);
+            GLib.file_set_contents(cssPath, buildThemeCss(this._cfg));
+            const file = Gio.File.new_for_path(cssPath);
+            if (theme && theme.load_stylesheet(file)) {
+                this._themeCssFile = file;
+            }
+        } catch (_e) { }
+    }
+
+    _unloadTheme() {
+        try {
+            if (this._themeCssFile) {
+                const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+                if (theme) theme.unload_stylesheet(this._themeCssFile);
+                this._themeCssFile = null;
+            }
+        } catch (_e) { }
+    }
+
     _loadConfig() {
         try {
             const [ok, bytes] = GLib.file_get_contents(this._configPath);
@@ -427,6 +460,8 @@ export default class ForestMintExtension extends Extension {
             this._runHelper('weather', d => this._renderWeather(d));
         if (this._isWidgetEnabled('todos'))
             this._runHelper('todos', d => this._renderTodos(d));
+        if (this._isWidgetEnabled('notes'))
+            this._runHelper('notes', d => this._renderNotes(d));
         if (this._isWidgetEnabled('system') || this._isWidgetEnabled('music')) {
             this._runHelper('live', d => {
                 if (d) {

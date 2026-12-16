@@ -31,11 +31,12 @@ class TestForestDataConfig(unittest.TestCase):
         cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
         self.assertIn("moss_keep_running_on_lock", cfg)
         expected_widgets = {
-            "clock", "weather", "todos", "music", "lyrics",
-            "notifications", "agenda", "system", "github", "rss",
+            "clock", "weather", "todos", "music", "lyrics", "focus",
+            "notifications", "agenda", "system", "notes", "github", "rss",
             "docker", "smarthome", "ai", "moss",
         }
         self.assertTrue(expected_widgets.issubset(set(cfg["widgets"].keys())))
+        self.assertIn("theme", cfg)
 
     def test_set_and_get_config_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -78,6 +79,19 @@ class TestForestDataConfig(unittest.TestCase):
         from forest_mint import system as sys_mod
         res = sys_mod.get_github({"github_username": ""})
         self.assertFalse(res["available"])
+
+    def test_notes_crud(self):
+        from forest_mint import system as sys_mod
+        with tempfile.TemporaryDirectory() as tmp:
+            nfile = Path(tmp) / "notes.json"
+            cfg = {"notes_file": str(nfile)}
+            added = sys_mod.handle_notes(cfg, "add", "Remember berries")
+            self.assertEqual(len(added), 1)
+            self.assertEqual(added[0]["text"], "Remember berries")
+            listed = sys_mod.handle_notes(cfg, "list")
+            self.assertEqual(len(listed), 1)
+            deleted = sys_mod.handle_notes(cfg, "delete", added[0]["id"])
+            self.assertEqual(deleted, [])
 
 
 if __name__ == "__main__":

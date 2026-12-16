@@ -36,12 +36,13 @@ from forest_mint.system import (
     handle_agenda,
     handle_control,
     handle_docker,
+    handle_notes,
     handle_todos,
 )
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "control", "docker", "smarthome", "ai", "config", "live", "all"])
+    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "notes", "control", "docker", "smarthome", "ai", "config", "live", "all"])
     parser.add_argument("--action", default="list")
     parser.add_argument("--arg", default="")
     parser.add_argument("--force", action="store_true")
@@ -69,6 +70,8 @@ def main():
         print(json.dumps({"ok": True}))
     elif args.cmd == "todos":
         print(json.dumps(handle_todos(cfg, args.action, args.arg), ensure_ascii=False))
+    elif args.cmd == "notes":
+        print(json.dumps(handle_notes(cfg, args.action, args.arg), ensure_ascii=False))
     elif args.cmd == "control":
         print(json.dumps(handle_control(args.action, args.arg), ensure_ascii=False))
     elif args.cmd == "docker":

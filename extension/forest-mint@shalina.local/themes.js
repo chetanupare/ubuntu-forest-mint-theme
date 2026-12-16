@@ -1,0 +1,128 @@
+export const THEME_PRESETS = {
+    'forest-mint': {
+        label: 'Forest Mint',
+        accent: '#9cf6c8',
+        accent_soft: '#bbf7d0',
+        accent_fg: '#061412',
+        muted: '#9cc4b0',
+        text: '#e6f4ea',
+        surface_rgb: '9, 26, 22',
+    },
+    'midnight-cyan': {
+        label: 'Midnight Cyan',
+        accent: '#67e8f9',
+        accent_soft: '#a5f3fc',
+        accent_fg: '#06131a',
+        muted: '#8ecae6',
+        text: '#e0f2fe',
+        surface_rgb: '8, 20, 34',
+    },
+    'amber-moss': {
+        label: 'Amber Moss',
+        accent: '#fcd34d',
+        accent_soft: '#fde68a',
+        accent_fg: '#1c1406',
+        muted: '#d6b88d',
+        text: '#fef3c7',
+        surface_rgb: '28, 21, 10',
+    },
+    'sakura-dusk': {
+        label: 'Sakura Dusk',
+        accent: '#f9a8d4',
+        accent_soft: '#fbcfe8',
+        accent_fg: '#1f0a16',
+        muted: '#d8a3bf',
+        text: '#fdf2f8',
+        surface_rgb: '28, 12, 22',
+    },
+    'monochrome-slate': {
+        label: 'Monochrome Slate',
+        accent: '#e2e8f0',
+        accent_soft: '#f8fafc',
+        accent_fg: '#0f172a',
+        muted: '#94a3b8',
+        text: '#f1f5f9',
+        surface_rgb: '15, 23, 42',
+    },
+};
+
+function hexToRgbTuple(hex, fallback = '156, 246, 200') {
+    if (typeof hex !== 'string') return fallback;
+    const h = hex.trim().replace('#', '');
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return fallback;
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    return `${r}, ${g}, ${b}`;
+}
+
+export function resolveThemeTokens(cfg = {}) {
+    const preset = THEME_PRESETS[cfg.theme] || THEME_PRESETS['forest-mint'];
+    const custom = (cfg.theme_colors && typeof cfg.theme_colors === 'object') ? cfg.theme_colors : {};
+    const accent = /^#[0-9a-fA-F]{6}$/.test(custom.accent || '') ? custom.accent : preset.accent;
+    const accentSoft = /^#[0-9a-fA-F]{6}$/.test(custom.accent_soft || '') ? custom.accent_soft : (custom.accent ? accent : preset.accent_soft);
+    const accentFg = /^#[0-9a-fA-F]{6}$/.test(custom.accent_fg || '') ? custom.accent_fg : preset.accent_fg;
+    const muted = /^#[0-9a-fA-F]{6}$/.test(custom.muted || '') ? custom.muted : preset.muted;
+    const text = /^#[0-9a-fA-F]{6}$/.test(custom.text || '') ? custom.text : preset.text;
+    const surfaceRgb = /^\d+\s*,\s*\d+\s*,\s*\d+$/.test(custom.surface_rgb || '') ? custom.surface_rgb : preset.surface_rgb;
+    return {
+        accent,
+        accent_rgb: hexToRgbTuple(accent),
+        accent_soft: accentSoft,
+        accent_fg: accentFg,
+        muted,
+        text,
+        surface_rgb: surfaceRgb,
+    };
+}
+
+export function buildThemeCss(cfg = {}) {
+    const t = resolveThemeTokens(cfg);
+    return `/* Generated dynamically by Forest Mint */
+.fm-rail {
+    background-color: rgba(${t.surface_rgb}, 0.65);
+    border-right: 1px solid rgba(${t.accent_rgb}, 0.16);
+}
+.fm-rail-launcher { background-color: ${t.accent}; color: ${t.accent_fg}; }
+.fm-rail-launcher:hover { background-color: ${t.accent_soft}; }
+.fm-rail-apps {
+    background-color: rgba(${t.accent_rgb}, 0.14);
+    border: 1px solid rgba(${t.accent_rgb}, 0.30);
+    color: ${t.accent};
+}
+.fm-rail-apps:hover { background-color: rgba(${t.accent_rgb}, 0.28); }
+.fm-ws-dot-active { background-color: ${t.accent}; }
+.fm-rail-app-btn-active {
+    background-color: rgba(${t.accent_rgb}, 0.16);
+    border-left: 2px solid ${t.accent};
+}
+.fm-rail-date, .fm-power-item, .fm-weather-desc, .fm-todo-entry, .fm-media-btn, .fm-sys-val { color: ${t.text}; }
+.fm-rail-time, .fm-rail-btn:hover, .fm-power-item:hover, .fm-sec-action:hover, .fm-weather-temp, .fm-vol-btn:hover, .fm-agenda-time { color: ${t.accent}; }
+.fm-rail-btn { color: ${t.muted}; }
+.fm-rail-ai {
+    background-color: rgba(${t.accent_rgb}, 0.18);
+    border: 1px solid rgba(${t.accent_rgb}, 0.40);
+    color: ${t.accent};
+}
+.fm-rail-ai:hover { background-color: rgba(${t.accent_rgb}, 0.34); }
+.fm-power-menu, .fm-ai-box {
+    background-color: rgba(${t.surface_rgb}, 0.92);
+    border: 1px solid rgba(${t.accent_rgb}, 0.24);
+}
+.fm-clock-label { color: ${t.accent_soft}; }
+.fm-sec-header, .fm-sec-action, .fm-forecast-day, .fm-lyric-sub { color: ${t.muted}; }
+.fm-divider { background-color: rgba(${t.accent_rgb}, 0.18); }
+.fm-todo-check { border: 1.5px solid rgba(${t.accent_rgb}, 0.55); }
+.fm-todo-check-done {
+    background-color: ${t.accent};
+    border: 1.5px solid ${t.accent};
+    color: ${t.accent_fg};
+}
+.fm-lyric-trans { color: ${t.accent_soft}; }
+.fm-meter-fill { background-color: ${t.accent}; }
+.fm-gh-1 { background-color: rgba(${t.accent_rgb}, 0.25); }
+.fm-gh-2 { background-color: rgba(${t.accent_rgb}, 0.50); }
+.fm-gh-3 { background-color: rgba(${t.accent_rgb}, 0.78); }
+.fm-gh-4 { background-color: ${t.accent}; }
+`;
+}

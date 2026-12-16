@@ -95,6 +95,8 @@ CONFIG_DOCS = {
     "rss_url": ("RSS feed URL", "e.g. https://hnrss.org/frontpage"),
     "rss_source_label": ("Label shown above the RSS feed", "e.g. Hacker News"),
     "rail_label": ("Vertical text on the left rail", "e.g. UBUNTU 26.04 LTS PERSONAL"),
+    "theme": ("Color scheme preset", "forest-mint | midnight-cyan | amber-moss | sakura-dusk | monochrome-slate"),
+    "theme_colors": ("Custom color overrides", "JSON object: accent, accent_soft, accent_fg, muted, text, surface_rgb"),
     "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
     "moss_keep_running_on_lock": ("Keep Moss running when the screen locks", "true | false"),
     "widgets": ("Per-widget on/off toggles", "JSON object: clock, weather, todos, music, lyrics, notifications, agenda, system, github, rss, docker, smarthome, ai, moss — set any to false to hide it"),

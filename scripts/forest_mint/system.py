@@ -478,3 +478,17 @@ def handle_control(action: str, arg: str = ""):
     return {"volume": vol, "muted": muted, "wifi": wifi, "bt": bt, "brightness": _read_brightness()}
 
 
+def handle_notes(cfg, action="list", arg=""):
+    p = Path(os.path.expanduser(cfg.get("notes_file", "~/.config/forest-mint/notes.json")))
+    items = read_json(p) or []
+    if action == "add" and arg and arg.strip():
+        text = arg.strip()
+        items.insert(0, {"id": str(int(time.time() * 1000)), "text": text, "at": datetime.now().strftime("%b %d %H:%M")})
+        items = items[:20]
+        write_json(p, items)
+    elif action == "delete" and arg:
+        items = [it for it in items if str(it.get("id")) != str(arg)]
+        write_json(p, items)
+    return items
+
+
