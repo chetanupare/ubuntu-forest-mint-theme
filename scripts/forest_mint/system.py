@@ -23,7 +23,17 @@ def _conv_temp(celsius, imperial):
 
 
 def get_weather(cfg, force=False):
-    city = cfg.get("city", "Pune")
+    city = (cfg.get("city") or "").strip()
+    if not city:
+        try:
+            req = urllib.request.Request("https://ipapi.co/json/", headers={"User-Agent": "forest-mint-theme"})
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                geo = json.loads(resp.read().decode("utf-8"))
+            city = (geo.get("city") or "").strip() if isinstance(geo, dict) else ""
+        except Exception:
+            city = ""
+        if not city:
+            city = "Pune"
     unit = str(cfg.get("weather_unit") or "celsius").strip().lower()
     imperial = unit in ("fahrenheit", "fahrenheit ", "f", "imperial", "us")
     ttl = cfg.get("refresh_intervals", {}).get("weather_sec", 900)
@@ -490,5 +500,83 @@ def handle_notes(cfg, action="list", arg=""):
         items = [it for it in items if str(it.get("id")) != str(arg)]
         write_json(p, items)
     return items
+
+
+def get_wallpaper_colors():
+    """Extract an accent & surface palette from the active GNOME wallpaper."""
+    default = {
+        "accent": "#9cf6c8",
+        "accent_soft": "#bbf7d0",
+        "accent_fg": "#061412",
+        "muted": "#9cc4b0",
+        "text": "#e6f4ea",
+        "surface_rgb": "9, 26, 22",
+    }
+    try:
+        from urllib.parse import unquote, urlparse
+        import colorsys
+        from PIL import Image
+
+        uri = ""
+        for key in ("picture-uri-dark", "picture-uri"):
+            out = subprocess.run(
+                ["gsettings", "get", "org.gnome.desktop.background", key],
+                capture_output=True, text=True, timeout=1.5,
+            ).stdout.strip().strip("'\"")
+            if out and out != "none":
+                uri = out
+                break
+        if not uri:
+            return default
+        path = unquote(urlparse(uri).path) if uri.startswith("file://") else os.path.expanduser(uri)
+        if not path or not os.path.isfile(path):
+            return default
+
+        with Image.open(path) as img:
+            small = img.convert("RGB").resize((48, 48))
+            pixels = list(small.getdata())
+
+        best_rgb = (93, 228, 168)
+        best_score = -1.0
+        sum_r = sum_g = sum_b = 0
+        for r, g, b in pixels:
+            sum_r += r
+            sum_g += g
+            sum_b += b
+            h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+            if v < 0.22 or v > 0.96 or s < 0.18:
+                continue
+            score = s * 1.6 + (1.0 - abs(v - 0.65)) * 0.6
+            if score > best_score:
+                best_score = score
+                best_rgb = (r, g, b)
+
+        # Ensure readable brightness for dark HUD backdrop
+        h, s, v = colorsys.rgb_to_hsv(best_rgb[0] / 255.0, best_rgb[1] / 255.0, best_rgb[2] / 255.0)
+        v = max(v, 0.68)
+        s = min(max(s, 0.42), 0.85)
+        ar, ag, ab = [round(c * 255) for c in colorsys.hsv_to_rgb(h, s, v)]
+        sr_soft, sg_soft, sb_soft = [round(c * 255) for c in colorsys.hsv_to_rgb(h, max(0.25, s * 0.65), min(0.98, v + 0.14))]
+        accent = f"#{ar:02x}{ag:02x}{ab:02x}"
+        accent_soft = f"#{sr_soft:02x}{sg_soft:02x}{sb_soft:02x}"
+        lum = (0.299 * ar + 0.587 * ag + 0.114 * ab) / 255.0
+
+        n = max(len(pixels), 1)
+        avg_r, avg_g, avg_b = sum_r / n, sum_g / n, sum_b / n
+        sr = max(8, min(32, round(avg_r * 0.16 + 8)))
+        sg = max(10, min(36, round(avg_g * 0.16 + 10)))
+        sb = max(10, min(34, round(avg_b * 0.16 + 9)))
+
+        return {
+            "accent": accent,
+            "accent_soft": accent_soft,
+            "accent_fg": "#0d1812" if lum > 0.5 else "#f2faf5",
+            "muted": "#a3c7b6",
+            "text": "#eef8f2",
+            "surface_rgb": f"{sr}, {sg}, {sb}",
+        }
+    except Exception:
+        return default
+
 
 

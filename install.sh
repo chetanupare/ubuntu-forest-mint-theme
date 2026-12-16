@@ -342,6 +342,11 @@ cp "$ROOT_DIR/assets/forest-wallpaper.png" "$WALLPAPER_DST"
 cp "$ROOT_DIR/extension/$EXT_UUID/metadata.json" "$EXT_DST/"
 cp "$ROOT_DIR/extension/$EXT_UUID/"*.js "$EXT_DST/"
 cp "$ROOT_DIR/extension/$EXT_UUID/stylesheet.css" "$EXT_DST/"
+if [[ -d "$ROOT_DIR/extension/$EXT_UUID/schemas" ]]; then
+  mkdir -p "$EXT_DST/schemas"
+  cp "$ROOT_DIR/extension/$EXT_UUID/schemas/"*.xml "$EXT_DST/schemas/"
+  command -v glib-compile-schemas >/dev/null 2>&1 && glib-compile-schemas "$EXT_DST/schemas"
+fi
 cp "$ROOT_DIR/assets/"*.svg "$EXT_DST/assets/"
 cp "$ROOT_DIR/assets/"*.png "$EXT_DST/assets/" 2>/dev/null || true
 ok "Installed GNOME Shell extension to $EXT_DST"

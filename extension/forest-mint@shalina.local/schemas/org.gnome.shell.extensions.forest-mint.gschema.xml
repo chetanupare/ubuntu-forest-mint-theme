@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.forest-mint" path="/org/gnome/shell/extensions/forest-mint/">
+    <key name="toggle-ai" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;a']</default>
+      <summary>Toggle AI Chat / Wake Moss</summary>
+    </key>
+    <key name="toggle-focus" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;f']</default>
+      <summary>Start or pause the Focus Timer</summary>
+    </key>
+    <key name="toggle-widgets" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;w']</default>
+      <summary>Toggle the Widgets menu</summary>
+    </key>
+  </schema>
+</schemalist>

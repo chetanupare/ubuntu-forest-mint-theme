@@ -89,6 +89,8 @@ All personal settings live in `~/.config/forest-mint/config.json`:
   "rail_label": "UBUNTU 26.04 LTS PERSONAL",
   "theme": "forest-mint",
   "theme_colors": {},
+  "focus_min": 25,
+  "break_min": 5,
   "refresh_intervals": {
     "clock_sec": 1,
     "system_sec": 2,
@@ -108,7 +110,8 @@ All personal settings live in `~/.config/forest-mint/config.json`:
     "roam_enabled": true,
     "sleep_timeout_sec": 25,
     "show_thought_bubbles": true,
-    "show_fireflies": true
+    "show_fireflies": true,
+    "show_on_lock_screen": false
   },
   "widgets": {
     "clock": true,
@@ -167,6 +170,14 @@ All widget toggles (`widgets.*`), `moss_enabled`, `moss_keep_running_on_lock`, w
 ~/.local/bin/forest-mint-moss off
 ~/.local/bin/forest-mint-moss on
 ```
+
+### Keyboard Shortcuts & Themes
+
+- **Global Shortcuts** (via `org.gnome.shell.extensions.forest-mint` GSettings):
+  - `Super + Shift + A` — Toggle AI Assistant
+  - `Super + Shift + F` — Start / Pause Focus Timer
+  - `Super + Shift + W` — Show / Hide Desktop HUD Widgets
+- **Wallpaper-Synced Theme**: Set `"theme": "auto"` (or select **Auto (Wallpaper)** in Preferences / the rail palette menu) to extract accent & surface colors directly from your GNOME wallpaper.
 
 ### Reload Extension
 

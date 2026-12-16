@@ -44,6 +44,15 @@ export const THEME_PRESETS = {
         text: '#f1f5f9',
         surface_rgb: '15, 23, 42',
     },
+    'auto': {
+        label: 'Auto (Wallpaper)',
+        accent: '#9cf6c8',
+        accent_soft: '#bbf7d0',
+        accent_fg: '#061412',
+        muted: '#9cc4b0',
+        text: '#e6f4ea',
+        surface_rgb: '9, 26, 22',
+    },
 };
 
 export const MOSS_SKINS = {
@@ -130,6 +139,7 @@ export function resolveMossConfig(cfg = {}) {
         sleep_timeout_sec: sleepTimeout,
         show_thought_bubbles: mc.show_thought_bubbles !== false,
         show_fireflies: mc.show_fireflies !== false,
+        show_on_lock_screen: mc.show_on_lock_screen === true,
     };
 }
 
@@ -144,7 +154,11 @@ function hexToRgbTuple(hex, fallback = '156, 246, 200') {
 }
 
 export function resolveThemeTokens(cfg = {}) {
-    const preset = THEME_PRESETS[cfg.theme] || THEME_PRESETS['forest-mint'];
+    const basePreset = THEME_PRESETS[cfg.theme] || THEME_PRESETS['forest-mint'];
+    const autoColors = (cfg.theme === 'auto' && cfg._auto_theme_colors && typeof cfg._auto_theme_colors === 'object')
+        ? cfg._auto_theme_colors
+        : null;
+    const preset = autoColors ? { ...basePreset, ...autoColors } : basePreset;
     const custom = (cfg.theme_colors && typeof cfg.theme_colors === 'object') ? cfg.theme_colors : {};
     const accent = /^#[0-9a-fA-F]{6}$/.test(custom.accent || '') ? custom.accent : preset.accent;
     const accentSoft = /^#[0-9a-fA-F]{6}$/.test(custom.accent_soft || '') ? custom.accent_soft : (custom.accent ? accent : preset.accent_soft);

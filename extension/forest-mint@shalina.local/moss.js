@@ -231,6 +231,7 @@ export class MossMixin {
 
     _onSessionModeChanged() {
         const locked = this._isLocked();
+        const mc = resolveMossConfig(this._cfg);
         if (this._leftRail)
             this._leftRail.visible = !locked;
         if (locked) {
@@ -238,11 +239,26 @@ export class MossMixin {
             if (this._aiBox)
                 this._aiBox.visible = false;
             if (this._mossKeepRunningOnLock && this._mossEnabled) {
+                if (mc.show_on_lock_screen && this._mossArea && Main.layoutManager?.uiGroup) {
+                    const p = this._mossArea.get_parent();
+                    if (p && p !== Main.layoutManager.uiGroup) {
+                        p.remove_child(this._mossArea);
+                        Main.layoutManager.uiGroup.add_child(this._mossArea);
+                    }
+                    this._mossArea.reactive = false;
+                    this._mossArea.visible = true;
+                }
                 this._startMossTimer();
             } else {
                 this._stopMossTimer();
             }
         } else {
+            if (this._mossArea && this._desktopLayer && this._mossArea.get_parent() !== this._desktopLayer) {
+                const p = this._mossArea.get_parent();
+                if (p) p.remove_child(this._mossArea);
+                this._desktopLayer.add_child(this._mossArea);
+                this._mossArea.reactive = true;
+            }
             if (this._mossEnabled)
                 this._startMossTimer();
             this._updateClock();
@@ -439,6 +455,10 @@ export class MossMixin {
             [`Ask ${mName} how he feels`, () => {
                 this._mossFeel('thinking', true);
                 this._mossAskFreeLLM('user asked how you feel right now', true);
+            }],
+            ['Summarize my day', () => {
+                this._mossFeel('thinking', true);
+                this._mossAskFreeLLM('give a brief friendly daily summary of my weather, agenda, and todos', true);
             }],
             ['Walk around', () => {
                 this._moss.roam_target = null;

@@ -284,12 +284,13 @@ export class WidgetsMixin {
         this._widgetOn('music', npSec);
 
         // Focus / Pomodoro Timer widget
-        this._focusSecs = 25 * 60;
+        const focusMin = Math.max(1, Number(this._cfg?.focus_min) || 25);
+        this._focusSecs = focusMin * 60;
         this._focusMode = 'focus';
         this._focusRunning = false;
         const fSec = this._makeSection('FOCUS TIMER', width, 'view-refresh-symbolic', () => this._resetFocusTimer());
         const fRow = new St.BoxLayout({ style_class: 'fm-row-gap-md', y_align: Clutter.ActorAlign.CENTER });
-        this._focusLbl = new St.Label({ text: '25:00', style_class: 'fm-agenda-time', x_expand: true });
+        this._focusLbl = new St.Label({ text: this._fmtTime(this._focusSecs), style_class: 'fm-agenda-time', x_expand: true });
         this._focusModeBtn = new St.Button({
             label: 'Focus',
             style_class: 'fm-media-btn',
@@ -534,6 +535,9 @@ export class WidgetsMixin {
             this._agendaBox.add_child(new St.Label({ text: 'No upcoming events', style_class: 'fm-muted-note' }));
             return;
         }
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        let nextBadgeAssigned = false;
         for (const ev of d.events) {
             const r = new St.BoxLayout({ style_class: 'fm-todo-row', reactive: true, track_hover: true });
             r.add_child(new St.Label({
@@ -545,6 +549,27 @@ export class WidgetsMixin {
                 style_class: ev.past ? 'fm-agenda-title fm-agenda-past' : 'fm-agenda-title',
                 x_expand: true,
             }));
+            if (!ev.past && !nextBadgeAssigned && typeof ev.time === 'string') {
+                const m = ev.time.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+                if (m) {
+                    let hh = parseInt(m[1], 10);
+                    const mm = parseInt(m[2], 10);
+                    const ampm = (m[3] || '').toUpperCase();
+                    if (ampm === 'PM' && hh < 12) hh += 12;
+                    if (ampm === 'AM' && hh === 12) hh = 0;
+                    const diff = (hh * 60 + mm) - nowMin;
+                    if (diff >= -15) {
+                        let badge = 'now';
+                        if (diff > 0) {
+                            const h = Math.floor(diff / 60);
+                            const rem = diff % 60;
+                            badge = h > 0 ? (rem > 0 ? `in ${h}h ${rem}m` : `in ${h}h`) : `in ${rem}m`;
+                        }
+                        r.add_child(new St.Label({ text: badge, style_class: 'fm-agenda-time' }));
+                        nextBadgeAssigned = true;
+                    }
+                }
+            }
             if (ev.id) {
                 const del = new St.Button({
                     style_class: 'fm-todo-del',
@@ -793,7 +818,9 @@ export class WidgetsMixin {
             GLib.Source.remove(this._focusTimer);
             this._focusTimer = null;
         }
-        this._focusSecs = (this._focusMode === 'break' ? 5 : 25) * 60;
+        const focusMin = Math.max(1, Number(this._cfg?.focus_min) || 25);
+        const breakMin = Math.max(1, Number(this._cfg?.break_min) || 5);
+        this._focusSecs = (this._focusMode === 'break' ? breakMin : focusMin) * 60;
         if (this._focusLbl) this._focusLbl.set_text(this._fmtTime(this._focusSecs));
         if (this._focusPlayIcon) this._focusPlayIcon.icon_name = 'media-playback-start-symbolic';
     }

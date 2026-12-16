@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,6 +94,36 @@ class TestForestDataConfig(unittest.TestCase):
             self.assertEqual(len(listed), 1)
             deleted = sys_mod.handle_notes(cfg, "delete", added[0]["id"])
             self.assertEqual(deleted, [])
+
+    def test_wallpaper_colors_fallback(self):
+        from forest_mint import system as sys_mod
+        with unittest.mock.patch("subprocess.run", side_effect=OSError("no gsettings")):
+            cols = sys_mod.get_wallpaper_colors()
+        for key in ("accent", "accent_soft", "accent_fg", "muted", "text", "surface_rgb"):
+            self.assertIn(key, cols)
+        self.assertRegex(cols["accent"], r"^#[0-9a-fA-F]{6}$")
+
+    def test_wallpaper_colors_from_image(self):
+        from forest_mint import system as sys_mod
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            img_path = Path(tmp) / "wall.png"
+            Image.new("RGB", (32, 32), (32, 180, 140)).save(img_path)
+            fake_proc = unittest.mock.Mock(stdout=f"'file://{img_path}'\n")
+            with unittest.mock.patch("subprocess.run", return_value=fake_proc):
+                cols = sys_mod.get_wallpaper_colors()
+        self.assertRegex(cols["accent"], r"^#[0-9a-fA-F]{6}$")
+        self.assertRegex(cols["accent_soft"], r"^#[0-9a-fA-F]{6}$")
+        self.assertRegex(cols["surface_rgb"], r"^\d+, \d+, \d+$")
+
+    def test_weather_empty_city_fallback(self):
+        from forest_mint import system as sys_mod
+        with tempfile.TemporaryDirectory() as tmp:
+            with unittest.mock.patch.object(sys_mod, "CACHE_DIR", Path(tmp)), \
+                 unittest.mock.patch("urllib.request.urlopen", side_effect=OSError("offline")) as m_get:
+                res = sys_mod.get_weather({"city": ""}, force=True)
+            self.assertTrue(m_get.called)
+            self.assertEqual(res.get("city"), "Pune")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,11 @@ trap 'rm -rf "$STAGE_DIR"' EXIT
 
 mkdir -p "$OUT_DIR" "$STAGE_DIR/assets"
 cp "$EXT_SRC/metadata.json" "$EXT_SRC/stylesheet.css" "$EXT_SRC/"*.js "$STAGE_DIR/"
+if [[ -d "$EXT_SRC/schemas" ]]; then
+  mkdir -p "$STAGE_DIR/schemas"
+  cp "$EXT_SRC/schemas/"*.xml "$STAGE_DIR/schemas/"
+  command -v glib-compile-schemas >/dev/null 2>&1 && glib-compile-schemas "$STAGE_DIR/schemas"
+fi
 cp "$ROOT_DIR/assets/"*.svg "$STAGE_DIR/assets/"
 cp "$ROOT_DIR/assets/"*.png "$STAGE_DIR/assets/" 2>/dev/null || true
 

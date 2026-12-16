@@ -118,16 +118,46 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         });
         displayGroup.add(accentRow);
 
+        const focusRow = Adw.SpinRow.new_with_range(5, 120, 5);
+        focusRow.title = 'Focus Timer (minutes)';
+        focusRow.value = Math.max(5, Math.min(120, Number(cfg.focus_min) || 25));
+        focusRow.connect('notify::value', () =>
+            this._updateConfig(c => { c.focus_min = Math.round(focusRow.value); })
+        );
+        displayGroup.add(focusRow);
+
+        const breakRow = Adw.SpinRow.new_with_range(1, 30, 1);
+        breakRow.title = 'Break Timer (minutes)';
+        breakRow.value = Math.max(1, Math.min(30, Number(cfg.break_min) || 5));
+        breakRow.connect('notify::value', () =>
+            this._updateConfig(c => { c.break_min = Math.round(breakRow.value); })
+        );
+        displayGroup.add(breakRow);
+
         generalPage.add(displayGroup);
+
+        const kbGroup = new Adw.PreferencesGroup({
+            title: 'Keyboard Shortcuts',
+            description: 'Global shortcuts registered via GSettings (org.gnome.shell.extensions.forest-mint)',
+        });
+        for (const [title, shortcut] of [
+            ['Toggle AI Assistant', 'Super + Shift + A'],
+            ['Start / Pause Focus Timer', 'Super + Shift + F'],
+            ['Toggle Desktop HUD Widgets', 'Super + Shift + W'],
+        ]) {
+            const row = new Adw.ActionRow({ title, subtitle: shortcut });
+            kbGroup.add(row);
+        }
+        generalPage.add(kbGroup);
 
         const feedsGroup = new Adw.PreferencesGroup({title: 'Weather & Feeds'});
 
         const cityRow = new Adw.EntryRow({
-            title: 'Weather City',
-            text: cfg.city || 'Pune',
+            title: 'Weather City (leave blank for IP auto-detect)',
+            text: cfg.city || '',
         });
         cityRow.connect('changed', () =>
-            this._updateConfig(c => { c.city = cityRow.text.trim() || 'Pune'; })
+            this._updateConfig(c => { c.city = cityRow.text.trim(); })
         );
         feedsGroup.add(cityRow);
 
@@ -296,6 +326,19 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             })
         );
         mossGroup.add(fireflyRow);
+
+        const showLockRow = new Adw.SwitchRow({
+            title: 'Show on Lock Screen',
+            subtitle: 'Display Moss non-interactively on the lock screen (requires Keep Running on Lock Screen)',
+            active: mc.show_on_lock_screen === true,
+        });
+        showLockRow.connect('notify::active', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.show_on_lock_screen = showLockRow.active;
+            })
+        );
+        mossGroup.add(showLockRow);
 
         const sleepRow = new Adw.SpinRow({
             title: 'Sleep Timeout (seconds)',

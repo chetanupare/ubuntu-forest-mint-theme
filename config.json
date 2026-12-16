@@ -20,6 +20,8 @@
   "theme_colors": {},
   "moss_enabled": true,
   "moss_keep_running_on_lock": false,
+  "focus_min": 25,
+  "break_min": 5,
   "moss": {
     "name": "Moss",
     "skin": "terracotta",
@@ -27,7 +29,8 @@
     "roam_enabled": true,
     "sleep_timeout_sec": 25,
     "show_thought_bubbles": true,
-    "show_fireflies": true
+    "show_fireflies": true,
+    "show_on_lock_screen": false
   },
   "refresh_intervals": {
     "clock_sec": 1,

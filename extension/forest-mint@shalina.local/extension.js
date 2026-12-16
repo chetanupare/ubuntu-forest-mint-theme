@@ -114,6 +114,19 @@ export default class ForestMintExtension extends Extension {
             this._signals.push([Main.sessionMode, Main.sessionMode.connect('updated', () => this._onSessionModeChanged())]);
         }
         this._safeCall('onSessionModeChanged', () => this._onSessionModeChanged());
+        this._safeCall('registerKeybindings', () => this._registerKeybindings());
+
+        try {
+            this._bgSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.background' });
+            const onBgChange = () => {
+                if ((this._cfg?.theme || '') === 'auto') {
+                    this._autoThemeColors = null;
+                    this._applyTheme();
+                }
+            };
+            this._signals.push([this._bgSettings, this._bgSettings.connect('changed::picture-uri', onBgChange)]);
+            this._signals.push([this._bgSettings, this._bgSettings.connect('changed::picture-uri-dark', onBgChange)]);
+        } catch (_e) { }
 
         // 5. Start periodic updates (intervals from config.refresh_intervals)
         const ri = this._cfg.refresh_intervals || {};
@@ -172,6 +185,9 @@ export default class ForestMintExtension extends Extension {
     }
 
     disable() {
+        this._unregisterKeybindings();
+        this._bgSettings = null;
+        this._autoThemeColors = null;
         for (const id of this._timers)
             GLib.Source.remove(id);
         this._timers = [];
@@ -232,6 +248,16 @@ export default class ForestMintExtension extends Extension {
         this._themeMenu = null;
         this._widgetActors = [];
         this._unloadTheme();
+        if (this._mossArea) {
+            try {
+                const p = this._mossArea.get_parent();
+                if (p && p !== this._desktopLayer)
+                    p.remove_child(this._mossArea);
+            } catch (_e) { }
+            if (this._mossArea.get_parent() !== this._desktopLayer) {
+                try { this._mossArea.destroy(); } catch (_e) { }
+            }
+        }
         this._mossMenu = null;
         this._mossArea = null;
 
@@ -362,16 +388,54 @@ export default class ForestMintExtension extends Extension {
 
     _applyTheme() {
         try {
+            if ((this._cfg?.theme || '') === 'auto' && !this._autoThemeColors) {
+                this._runHelper('wallpaper-colors', cols => {
+                    if (cols?.accent) {
+                        this._autoThemeColors = cols;
+                        this._applyTheme();
+                    }
+                });
+            }
             const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
             this._unloadTheme();
             const cssPath = GLib.build_filenamev([GLib.get_home_dir(), '.cache', 'forest-mint', 'theme-override.css']);
             GLib.mkdir_with_parents(GLib.path_get_dirname(cssPath), 0o755);
-            GLib.file_set_contents(cssPath, buildThemeCss(this._cfg));
+            GLib.file_set_contents(cssPath, buildThemeCss({ ...this._cfg, _auto_theme_colors: this._autoThemeColors }));
             const file = Gio.File.new_for_path(cssPath);
             if (theme && theme.load_stylesheet(file)) {
                 this._themeCssFile = file;
             }
         } catch (_e) { }
+    }
+
+    _registerKeybindings() {
+        try {
+            this._kbSettings = this.getSettings('org.gnome.shell.extensions.forest-mint');
+            const flags = Meta.KeyBindingFlags.NONE;
+            const mode = Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW;
+            Main.wm.addKeybinding('toggle-ai', this._kbSettings, flags, mode, () => {
+                if (this._isLocked() || !this._aiBox) return;
+                this._aiBox.visible = !this._aiBox.visible;
+                if (this._aiBox.visible && this._aiEntry)
+                    this._aiEntry.grab_key_focus();
+            });
+            Main.wm.addKeybinding('toggle-focus', this._kbSettings, flags, mode, () => {
+                if (this._isLocked()) return;
+                if (this._toggleFocusTimer) this._toggleFocusTimer();
+            });
+            Main.wm.addKeybinding('toggle-widgets', this._kbSettings, flags, mode, () => {
+                if (this._isLocked() || !this._desktopLayer) return;
+                this._desktopLayer.visible = !this._desktopLayer.visible;
+            });
+        } catch (_e) { }
+    }
+
+    _unregisterKeybindings() {
+        try {
+            for (const name of ['toggle-ai', 'toggle-focus', 'toggle-widgets'])
+                Main.wm.removeKeybinding(name);
+        } catch (_e) { }
+        this._kbSettings = null;
     }
 
     _unloadTheme() {
