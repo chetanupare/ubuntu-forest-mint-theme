@@ -707,4 +707,26 @@ def get_wallpaper_colors():
         return default
 
 
+def get_doctor(cfg):
+    """Check runtime dependencies and configuration health."""
+    import shutil
+    tools = {}
+    for cmd in ("playerctl", "wpctl", "nmcli", "bluetoothctl", "canberra-gtk-play", "glib-compile-schemas", "gjs"):
+        tools[cmd] = bool(shutil.which(cmd))
+    try:
+        import PIL  # noqa: F401
+        pil_ok = True
+    except Exception:
+        pil_ok = False
+    user_cfg = Path.home() / ".config" / "forest-mint" / "config.json"
+    return {
+        "ok": True,
+        "python": f"{os.sys.version_info.major}.{os.sys.version_info.minor}",
+        "pillow": pil_ok,
+        "config_exists": user_cfg.exists(),
+        "theme": cfg.get("theme", "forest-mint"),
+        "tools": tools,
+    }
+
+
 

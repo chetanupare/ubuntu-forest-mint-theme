@@ -29,6 +29,7 @@ from forest_mint.media import _gdbus_mpris, get_mpris, play_song, seek_to
 from forest_mint.smarthome import handle_smarthome
 from forest_mint.system import (
     get_agenda,
+    get_doctor,
     get_github,
     get_rss,
     get_system,
@@ -43,7 +44,7 @@ from forest_mint.system import (
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "notes", "control", "docker", "smarthome", "ai", "config", "wallpaper-colors", "live", "all"])
+    parser.add_argument("cmd", choices=["weather", "system", "agenda", "github", "rss", "mpris", "mpris-action", "todos", "notes", "control", "docker", "smarthome", "ai", "config", "wallpaper-colors", "doctor", "live", "all"])
     parser.add_argument("--action", default="list")
     parser.add_argument("--arg", default="")
     parser.add_argument("--force", action="store_true")
@@ -87,6 +88,8 @@ def main():
         print(json.dumps(handle_config(cfg, args.action, args.arg), ensure_ascii=False, indent=2))
     elif args.cmd == "wallpaper-colors":
         print(json.dumps(get_wallpaper_colors(), ensure_ascii=False))
+    elif args.cmd == "doctor":
+        print(json.dumps(get_doctor(cfg), ensure_ascii=False, indent=2))
     elif args.cmd == "live":
         # Fast path for the 2-second desktop tick: system meters + player in one spawn
         print(json.dumps({"system": get_system(), "mpris": get_mpris()}, ensure_ascii=False))

@@ -220,6 +220,14 @@ class TestForestDataConfig(unittest.TestCase):
             cleared = sys_mod.handle_todos(cfg, "clear_done")
             self.assertEqual([t["id"] for t in cleared], ["3", "1"])
 
+    def test_doctor_diagnostics(self):
+        from forest_mint import system as sys_mod
+        doc = sys_mod.get_doctor({"theme": "forest-mint"})
+        self.assertTrue(doc["ok"])
+        self.assertIn("pillow", doc)
+        self.assertIn("tools", doc)
+        self.assertIn("gjs", doc["tools"])
+
 
 if __name__ == "__main__":
     unittest.main()

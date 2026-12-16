@@ -7,14 +7,14 @@ import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {MossMixin} from './moss.js';
-import {PanelsMixin} from './panels.js';
-import {RailMixin} from './rail.js';
-import {buildThemeCss} from './themes.js';
-import {WidgetsMixin} from './widgets.js';
+import { MossMixin } from './moss.js';
+import { PanelsMixin } from './panels.js';
+import { RailMixin } from './rail.js';
+import { buildThemeCss } from './themes.js';
+import { WidgetsMixin } from './widgets.js';
 
 function applyMixin(targetProto, MixinClass) {
     const descs = Object.getOwnPropertyDescriptors(MixinClass.prototype);
@@ -29,6 +29,8 @@ export default class ForestMintExtension extends Extension {
         this._notifs = [];
         this._widgetActors = [];
         this._draggablePanels = [];
+        this._sectionBoxes = [];
+        this._cleanupThemeCssCache();
         this._isPlaying = false;
         this._lastTrackQuery = '';
         this._helperPath = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'forest_data.py']);
@@ -132,6 +134,24 @@ export default class ForestMintExtension extends Extension {
         }
         this._safeCall('onSessionModeChanged', () => this._onSessionModeChanged());
         this._safeCall('registerKeybindings', () => this._registerKeybindings());
+
+        // 4c. Click-outside-to-dismiss open rail/panel popovers
+        this._signals.push([global.stage, global.stage.connect('button-press-event', (_st, ev) => {
+            const menus = [this._hubMenu, this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu];
+            const anyOpen = menus.some(m => m && m.visible);
+            if (!anyOpen) return Clutter.EVENT_PROPAGATE;
+            const target = ev.get_source();
+            if (target) {
+                for (const m of menus) {
+                    if (m && m.visible && (target === m || m.contains(target)))
+                        return Clutter.EVENT_PROPAGATE;
+                }
+                if (this._leftRail && (target === this._leftRail || this._leftRail.contains(target)))
+                    return Clutter.EVENT_PROPAGATE;
+            }
+            this._hideAllMenus();
+            return Clutter.EVENT_PROPAGATE;
+        })]);
 
         try {
             this._bgSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.background' });
@@ -270,7 +290,14 @@ export default class ForestMintExtension extends Extension {
         this._themeMenu = null;
         this._widgetActors = [];
         this._draggablePanels = [];
+        this._sectionBoxes = [];
+        if (this._layoutEditPill) {
+            try { Main.layoutManager.removeChrome(this._layoutEditPill); } catch (_e) { }
+            this._layoutEditPill.destroy();
+            this._layoutEditPill = null;
+        }
         this._unloadTheme();
+        this._cleanupThemeCssCache();
         if (this._mossArea) {
             try {
                 const p = this._mossArea.get_parent();
@@ -494,6 +521,23 @@ export default class ForestMintExtension extends Extension {
         this._kbSettings = null;
     }
 
+    _cleanupThemeCssCache() {
+        try {
+            const dirPath = GLib.build_filenamev([GLib.get_home_dir(), '.cache', 'forest-mint']);
+            const dir = Gio.File.new_for_path(dirPath);
+            if (!dir.query_exists(null)) return;
+            const en = dir.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
+            let info;
+            const keepName = this._themeCssFile ? this._themeCssFile.get_basename() : '';
+            while ((info = en.next_file(null)) !== null) {
+                const name = info.get_name();
+                if (/^theme-override.*\.css$/.test(name) && name !== keepName) {
+                    try { dir.get_child(name).delete(null); } catch (_e) { }
+                }
+            }
+        } catch (_e) { }
+    }
+
     _unloadTheme() {
         try {
             if (this._themeCssFile) {
@@ -610,20 +654,48 @@ export default class ForestMintExtension extends Extension {
             btn.connect('clicked', onAction);
             hdrRow.add_child(btn);
         }
-        const minIcon = new St.Icon({ icon_name: 'pan-down-symbolic', icon_size: 13 });
+        const savedCollapsed = Array.isArray(this._cfg?.collapsed_sections) && this._cfg.collapsed_sections.includes(title);
+        let collapsed = savedCollapsed;
+        const minIcon = new St.Icon({ icon_name: collapsed ? 'pan-end-symbolic' : 'pan-down-symbolic', icon_size: 13 });
         const minBtn = new St.Button({ style_class: 'fm-sec-action', child: minIcon });
-        let collapsed = false;
-        minBtn.connect('clicked', () => {
-            collapsed = !collapsed;
+        const applyCollapse = (val, persist = false) => {
+            collapsed = val;
             minIcon.icon_name = collapsed ? 'pan-end-symbolic' : 'pan-down-symbolic';
             const children = box.get_children();
             for (let i = 2; i < children.length; i++)
                 children[i].visible = !collapsed;
-        });
+            if (persist) {
+                const cfg = this._loadConfig();
+                const list = Array.isArray(cfg.collapsed_sections) ? cfg.collapsed_sections : [];
+                const next = collapsed ? [...new Set([...list, title])] : list.filter(t => t !== title);
+                cfg.collapsed_sections = next;
+                this._saveConfig(cfg);
+            }
+        };
+        minBtn.connect('clicked', () => applyCollapse(!collapsed, true));
         hdrRow.add_child(minBtn);
         box.add_child(hdrRow);
         box.add_child(new St.Widget({ style_class: 'fm-divider' }));
+        if (collapsed) {
+            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                applyCollapse(true, false);
+                return GLib.SOURCE_REMOVE;
+            });
+        }
+        if (this._sectionBoxes)
+            this._sectionBoxes.push({ title, applyCollapse, isCollapsed: () => collapsed });
         return box;
+    }
+
+    _setAllSectionsCollapsed(collapse) {
+        const list = [];
+        for (const s of (this._sectionBoxes || [])) {
+            s.applyCollapse(collapse, false);
+            if (collapse) list.push(s.title);
+        }
+        const cfg = this._loadConfig();
+        cfg.collapsed_sections = list;
+        this._saveConfig(cfg);
     }
 
     _registerDraggablePanel(key, actor, defaultReactive = false) {
@@ -650,8 +722,12 @@ export default class ForestMintExtension extends Extension {
             if (!dragging) return Clutter.EVENT_PROPAGATE;
             const [px, py] = ev.get_coords();
             const mon = this._getTargetMonitor() || { x: 0, y: 0, width: 1920, height: 1080 };
-            actor.x = Math.max(0, Math.min(mon.width - 80, Math.round(origX + (px - startX))));
-            actor.y = Math.max(0, Math.min(mon.height - 60, Math.round(origY + (py - startY))));
+            const rawX = origX + (px - startX);
+            const rawY = origY + (py - startY);
+            const snapX = Math.round(rawX / 16) * 16;
+            const snapY = Math.round(rawY / 16) * 16;
+            actor.x = Math.max(0, Math.min(mon.width - 80, snapX));
+            actor.y = Math.max(0, Math.min(mon.height - 60, snapY));
             return Clutter.EVENT_STOP;
         });
         actor.connect('button-release-event', () => {
@@ -682,6 +758,38 @@ export default class ForestMintExtension extends Extension {
                     p.actor.y = p.defY;
                 }
             } catch (_e) { }
+        }
+        if (editOn && !this._layoutEditPill) {
+            const mon = this._getTargetMonitor() || { x: 0, y: 0, width: 1920, height: 1080 };
+            const pill = new St.BoxLayout({
+                style_class: 'fm-power-menu fm-row-gap-sm',
+                reactive: true,
+                x: mon.x + Math.round((mon.width - 300) / 2),
+                y: mon.y + 14,
+            });
+            pill.add_child(new St.Label({ text: 'Drag Widgets to Move', style_class: 'fm-track-title', y_align: Clutter.ActorAlign.CENTER }));
+            const rstBtn = new St.Button({ label: 'Reset', style_class: 'fm-media-btn', reactive: true });
+            rstBtn.connect('clicked', () => {
+                const cfg = this._loadConfig();
+                cfg.widget_positions = {};
+                this._saveConfig(cfg);
+                this._syncDraggablePanels();
+            });
+            const doneBtn = new St.Button({ label: 'Done', style_class: 'fm-media-btn', reactive: true });
+            doneBtn.connect('clicked', () => {
+                const cfg = this._loadConfig();
+                cfg.layout_edit_mode = false;
+                this._saveConfig(cfg);
+                this._syncDraggablePanels();
+            });
+            pill.add_child(rstBtn);
+            pill.add_child(doneBtn);
+            Main.layoutManager.addChrome(pill, {});
+            this._layoutEditPill = pill;
+        } else if (!editOn && this._layoutEditPill) {
+            try { Main.layoutManager.removeChrome(this._layoutEditPill); } catch (_e) { }
+            this._layoutEditPill.destroy();
+            this._layoutEditPill = null;
         }
     }
 

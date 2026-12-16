@@ -150,6 +150,7 @@ export function resolveMossConfig(cfg = {}) {
         show_fireflies: mc.show_fireflies !== false,
         show_on_lock_screen: mc.show_on_lock_screen === true,
         greeting_on_unlock: mc.greeting_on_unlock !== false,
+        greeting_text: typeof mc.greeting_text === 'string' ? mc.greeting_text.trim() : '',
     };
 }
 

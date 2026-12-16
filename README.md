@@ -197,6 +197,7 @@ gnome-extensions disable forest-mint@shalina.local && sleep 1 && gnome-extension
 
 ```bash
 python3 ~/.local/bin/forest_data.py all
+python3 ~/.local/bin/forest_data.py doctor
 python3 ~/.local/bin/forest_data.py smarthome
 python3 ~/.local/bin/forest_data.py docker
 python3 -m unittest discover -s tests -v

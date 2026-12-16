@@ -74,6 +74,7 @@ SECRET_KEYS = {"freellm_api_key", "ha_token"}
 
 CONFIG_DOCS = {
     "city": ("Weather city", 'e.g. "Pune", "London"'),
+    "weather_cities": ("Optional list of cities to cycle on click", 'JSON array e.g. ["Pune", "London"]'),
     "weather_unit": ("Temperature unit", "celsius | fahrenheit"),
     "clock_24h": ("24-hour clock", "true | false (12-hour with AM/PM)"),
     "language": ("UI language (reserved)", "only 'en' is bundled; more languages later"),
@@ -109,7 +110,8 @@ CONFIG_DOCS = {
     "moss_keep_running_on_lock": ("Keep Moss running when the screen locks", "true | false"),
     "layout_edit_mode": ("Allow drag-and-drop repositioning of desktop widgets", "true | false"),
     "widget_positions": ("Saved [x, y] desktop coordinates for widget panels", "JSON object"),
-    "moss": ("Moss companion customization", "JSON object: species (moss|pebble|bramble|lumi|pip), skin (terracotta|forest-moss|ocean-slime|sakura-puff|midnight-ink), scale, roam_enabled, sleep_timeout_sec, show_thought_bubbles, show_fireflies, show_on_lock_screen, greeting_on_unlock"),
+    "collapsed_sections": ("Section headers kept collapsed across reloads", "JSON array"),
+    "moss": ("Moss companion customization", "JSON object: species (moss|pebble|bramble|lumi|pip), skin (terracotta|forest-moss|ocean-slime|sakura-puff|midnight-ink), scale, roam_enabled, sleep_timeout_sec, show_thought_bubbles, show_fireflies, show_on_lock_screen, greeting_on_unlock, greeting_text"),
     "widgets": ("Per-widget on/off toggles", "JSON object: clock, weather, todos, music, lyrics, notifications, agenda, system, github, rss, docker, smarthome, ai, moss — set any to false to hide it"),
     "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object: clock_sec, system_sec, mpris_sec, docker_sec, agenda_sec, weather_sec, github_sec, rss_sec'),
 }

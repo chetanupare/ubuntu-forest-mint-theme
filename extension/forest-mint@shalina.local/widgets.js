@@ -78,8 +78,26 @@ export class WidgetsMixin {
         this._wTemp = new St.Label({ text: '--°', style_class: 'fm-weather-temp' });
         const wInfo = new St.BoxLayout({ vertical: true, y_align: Clutter.ActorAlign.CENTER, x_expand: true });
         this._wDesc = new St.Label({ text: 'Loading...', style_class: 'fm-weather-desc' });
+        const wDescBtn = new St.Button({
+            reactive: true,
+            x_align: Clutter.ActorAlign.START,
+            child: this._wDesc,
+        });
+        wDescBtn.connect('clicked', () => {
+            const list = Array.isArray(this._cfg?.weather_cities)
+                ? this._cfg.weather_cities.map(c => String(c || '').trim()).filter(Boolean)
+                : [];
+            if (list.length < 2) return;
+            const cur = (this._cfg?.city || '').trim();
+            const idx = list.findIndex(c => c.toLowerCase() === cur.toLowerCase());
+            const nextCity = list[(idx + 1) % list.length];
+            const cfg = this._loadConfig();
+            cfg.city = nextCity;
+            this._saveConfig(cfg);
+            this._runHelper('weather', d => this._renderWeather(d), ['--force']);
+        });
         this._wSub = new St.Label({ text: '', style_class: 'fm-weather-sub' });
-        wInfo.add_child(this._wDesc);
+        wInfo.add_child(wDescBtn);
         wInfo.add_child(this._wSub);
         const iconFile = Gio.File.new_for_path(
             GLib.build_filenamev([this.path, 'assets', 'weather-clear-day.svg'])
@@ -104,6 +122,7 @@ export class WidgetsMixin {
             this._runHelper('todos', d => this._renderTodos(d), ['--action', 'clear_done'])
         );
         const tHdr = tSec.get_first_child();
+        this._todoHdrLbl = tHdr ? tHdr.get_first_child() : null;
         if (tHdr && tHdr.add_child) tHdr.add_child(tClearBtn);
         this._todoListBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
         tSec.add_child(this._todoListBox);
@@ -172,7 +191,12 @@ export class WidgetsMixin {
 
     _renderTodos(todos) {
         this._todoListBox.destroy_all_children();
-        for (const item of todos || []) {
+        const list = todos || [];
+        if (this._todoHdrLbl) {
+            const doneCount = list.filter(t => t.done).length;
+            this._todoHdrLbl.set_text(list.length ? `TO DO • ${doneCount}/${list.length}` : 'TO DO');
+        }
+        for (const item of list) {
             const row = new St.BoxLayout({ style_class: 'fm-todo-row', reactive: true, track_hover: true });
             const chk = new St.Button({
                 style_class: item.done ? 'fm-todo-check fm-todo-check-done' : 'fm-todo-check',

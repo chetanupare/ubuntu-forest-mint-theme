@@ -269,7 +269,7 @@ export class MossMixin {
                 this._startMossTimer();
                 if (unlockedFromLock && mc.greeting_on_unlock !== false && this._moss) {
                     const hr = new Date().getHours();
-                    const greet = hr < 12 ? 'Good morning!' : (hr < 18 ? 'Welcome back!' : 'Good evening!');
+                    const greet = mc.greeting_text || (hr < 12 ? 'Good morning!' : (hr < 18 ? 'Welcome back!' : 'Good evening!'));
                     this._mossSay?.(greet);
                     this._mossFeel('happy', true);
                 }
@@ -497,6 +497,10 @@ export class MossMixin {
                 this._mossFeel('roam', true);
             }],
             ['Dance!', () => this._mossFeel('dance', true)],
+            ['Do a flip!', () => {
+                this._moss.hop_until = (GLib.get_monotonic_time() / 1000000.0) + 0.7;
+                this._mossFeel('cheer', true);
+            }],
             [`Give ${mName} a berry`, () => {
                 this._mossRemember('berries');
                 this._mossFeel('berry', true);

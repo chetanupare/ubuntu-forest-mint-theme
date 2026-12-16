@@ -2,6 +2,21 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v2.0.0
+- **Layout & Window Ergonomics 2.0**:
+  - 16px snap-to-grid dragging for desktop widget panels (`layout_edit_mode`)
+  - Floating top-center **"Drag Widgets to Move • Reset | Done"** pill while editing layout
+  - Persistent `collapsed_sections` in `config.json` across reloads
+  - **Collapse / Expand All** & **Reset Widget Positions** in the Control Panel
+- **Companion 2.0**:
+  - **Match Name & Skin** button in Preferences for `Moss`, `Pebble`, `Bramble`, `Lumi`, and `Pip`
+  - Custom `moss.greeting_text` on unlock & **Do a Flip!** trick in companion menu
+- **Widget Intelligence & Diagnostics**:
+  - Multi-city `weather_cities` switcher (click Weather city label to cycle)
+  - Checklist `(done/total)` progress counter in `TO DO` header
+  - Click-outside-to-dismiss for all rail/panel popovers + stale `theme-override-*.css` cache cleanup
+  - **Import Config JSON** in Preferences & `forest_data.py doctor` CLI diagnostics
+
 ## v1.9.4
 - Configurable drag-and-drop widget repositioning (`layout_edit_mode` + `widget_positions` persistence) with **Toggle Drag Layout** in Control Panel and **Reset Widget Positions** in Preferences
 - Minimize/collapse chevron on every desktop widget section (`_makeSection`)

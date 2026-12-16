@@ -265,6 +265,17 @@ export class RailMixin {
                 this._syncDraggablePanels();
                 this._showToast(cfg.layout_edit_mode ? 'Drag widgets to reposition' : 'Widget positions locked');
             }],
+            ['edit-undo-symbolic', 'Reset Widget Positions', () => {
+                const cfg = this._loadConfig();
+                cfg.widget_positions = {};
+                this._saveConfig(cfg);
+                this._syncDraggablePanels();
+                this._showToast('Widget positions reset');
+            }],
+            ['view-fullscreen-symbolic', 'Collapse / Expand All', () => {
+                const anyOpen = (this._sectionBoxes || []).some(s => !s.isCollapsed());
+                this._setAllSectionsCollapsed(anyOpen);
+            }],
             ['applications-engineering-symbolic', 'Docker Containers', () => this._toggleDockerMenu(monitor, railW)],
             ['go-home-symbolic', 'Smart Home Hub', () => this._toggleSmartHomeMenu(monitor, railW)],
             ['notifications-symbolic', 'Notifications & Calendar', () => Main.panel.statusArea.dateMenu?.menu.toggle()],

@@ -358,6 +358,17 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         );
         feedsGroup.add(cityRow);
 
+        const citiesRow = new Adw.EntryRow({
+            title: 'Quick-Switch Weather Cities (comma-separated)',
+            text: Array.isArray(cfg.weather_cities) ? cfg.weather_cities.join(', ') : '',
+        });
+        citiesRow.connect('changed', () =>
+            this._updateConfig(c => {
+                c.weather_cities = citiesRow.text.split(',').map(s => s.trim()).filter(Boolean);
+            })
+        );
+        feedsGroup.add(citiesRow);
+
         const unitModel = new Gtk.StringList();
         unitModel.append('celsius');
         unitModel.append('fahrenheit');
@@ -435,6 +446,34 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             } catch (_e) { }
         });
         backupGroup.add(exportRow);
+
+        const importRow = new Adw.ActionRow({
+            title: 'Import Config JSON',
+            subtitle: 'Load settings from a previously exported JSON file',
+            activatable: true,
+        });
+        importRow.add_suffix(new Gtk.Image({ icon_name: 'document-open-symbolic', valign: Gtk.Align.CENTER }));
+        importRow.connect('activated', () => {
+            try {
+                const dialog = new Gtk.FileDialog({ title: 'Import Config JSON' });
+                dialog.open(window, null, (dlg, res) => {
+                    try {
+                        const file = dlg.open_finish(res);
+                        if (file) {
+                            const [ok, bytes] = file.load_contents(null);
+                            if (ok) {
+                                const parsed = JSON.parse(new TextDecoder().decode(bytes));
+                                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                                    this._saveConfig(parsed);
+                                    window.close();
+                                }
+                            }
+                        }
+                    } catch (_e) { }
+                });
+            } catch (_e) { }
+        });
+        backupGroup.add(importRow);
 
         const resetRow = new Adw.ActionRow({
             title: 'Reset UI Defaults',
@@ -697,6 +736,19 @@ export default class ForestMintPreferences extends ExtensionPreferences {
                 c.moss.species = curSpeciesKey;
             });
         });
+        const matchBtn = new Gtk.Button({
+            label: 'Match Name & Skin',
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+        matchBtn.connect('clicked', () => {
+            const spec = COMPANION_SPECIES[curSpeciesKey];
+            if (!spec) return;
+            mossNameRow.text = spec.default_name;
+            const skIdx = skinKeys.indexOf(spec.default_skin);
+            if (skIdx >= 0) skinRow.selected = skIdx;
+        });
+        speciesRow.add_suffix(matchBtn);
         mossGroup.add(speciesRow);
 
         const skinKeys = Object.keys(MOSS_SKINS);
@@ -800,6 +852,18 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             })
         );
         mossGroup.add(greetRow);
+
+        const greetTextRow = new Adw.EntryRow({
+            title: 'Custom Unlock Greeting (blank = time of day)',
+            text: mc.greeting_text || '',
+        });
+        greetTextRow.connect('changed', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.greeting_text = greetTextRow.text.trim();
+            })
+        );
+        mossGroup.add(greetTextRow);
 
         const sleepRow = new Adw.SpinRow({
             title: 'Sleep Timeout (seconds)',
