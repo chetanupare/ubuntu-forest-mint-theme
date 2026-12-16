@@ -136,21 +136,24 @@ export default class ForestMintExtension extends Extension {
         this._safeCall('onSessionModeChanged', () => this._onSessionModeChanged());
         this._safeCall('registerKeybindings', () => this._registerKeybindings());
 
-        // 4c. Click-outside-to-dismiss open rail/panel popovers
-        this._signals.push([global.stage, global.stage.connect('button-press-event', (_st, ev) => {
+        // 4c. Click-outside-to-dismiss open rail/panel popovers (coordinate-based on release so St.Button clicked always fires)
+        this._signals.push([global.stage, global.stage.connect('button-release-event', (_st, ev) => {
             const menus = [this._hubMenu, this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu];
             const anyOpen = menus.some(m => m && m.visible);
             if (!anyOpen) return Clutter.EVENT_PROPAGATE;
-            const target = ev.get_source();
-            if (target) {
-                for (const m of menus) {
-                    if (m && m.visible && (target === m || m.contains(target)))
-                        return Clutter.EVENT_PROPAGATE;
-                }
-                if (this._leftRail && (target === this._leftRail || this._leftRail.contains(target)))
-                    return Clutter.EVENT_PROPAGATE;
-            }
-            this._hideAllMenus();
+            const [px, py] = ev.get_coords();
+            const inBox = (actor) => {
+                if (!actor || !actor.visible) return false;
+                const [ax, ay] = actor.get_transformed_position();
+                const [aw, ah] = actor.get_size();
+                return px >= ax && px <= (ax + aw) && py >= ay && py <= (ay + ah);
+            };
+            if (menus.some(inBox) || inBox(this._leftRail))
+                return Clutter.EVENT_PROPAGATE;
+            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                if (!this._disabled) this._hideAllMenus();
+                return GLib.SOURCE_REMOVE;
+            });
             return Clutter.EVENT_PROPAGATE;
         })]);
 

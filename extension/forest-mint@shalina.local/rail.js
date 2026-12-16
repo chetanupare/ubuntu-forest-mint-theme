@@ -189,7 +189,14 @@ export class RailMixin {
         );
         this._leftRail.add_child(this._railBatBtn);
 
-        // Single Control Center Hub icon (opens all secondary options)
+        // Theme Configuration launcher icon on rail
+        this._leftRail.add_child(
+            this._makeIconBtn('preferences-desktop-theme-symbolic', 'fm-rail-btn', () =>
+                this.openPreferences()
+            )
+        );
+
+        // Single Control Center Hub icon (opens system controls)
         this._leftRail.add_child(
             this._makeIconBtn('open-menu-symbolic', 'fm-rail-btn', () =>
                 this._toggleHubMenu(monitor, railW)
@@ -486,8 +493,8 @@ export class RailMixin {
             vertical: true,
             style_class: 'fm-power-menu',
             reactive: true,
-            width: 220,
-            x: this._railMenuX(monitor, railW, 220),
+            width: 256,
+            x: this._railMenuX(monitor, railW, 256),
             y: monitor.y + monitor.height - 320,
         });
         this._volMenuLbl = new St.Label({ text: 'Volume: --%', style_class: 'fm-track-title' });
@@ -528,8 +535,8 @@ export class RailMixin {
             vertical: true,
             style_class: 'fm-power-menu',
             reactive: true,
-            width: 210,
-            x: this._railMenuX(monitor, railW, 210),
+            width: 236,
+            x: this._railMenuX(monitor, railW, 236),
             y: monitor.y + monitor.height - 290,
         });
         this._brightMenuLbl = new St.Label({ text: 'Brightness: --%', style_class: 'fm-track-title' });

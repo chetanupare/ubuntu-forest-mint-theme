@@ -2,6 +2,11 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v2.0.3
+- Fixed menu item clicks being swallowed on `button-press-event` by switching click-outside dismissal to coordinate-checked `button-release-event`
+- Added dedicated **Theme Configuration** launcher icon (`preferences-desktop-theme-symbolic`) on the vertical rail calling `openPreferences()`
+- Widened Volume (`256px`) and Brightness (`236px`) popovers so the `+` button no longer clips past the edge
+
 ## v2.0.2
 - Removed all theme/widget/layout configuration items from the rail Control Panel (kept only **Brightness**, **Play / Pause Media**, **Docker Containers**, **Smart Home Hub**, **System Settings**)
 - Fixed Wayland popover clicks by registering all rail/panel menus via `Main.layoutManager.addChrome(..., { trackFullscreen: true })` and expanding button hit targets (`x_expand: true`)
