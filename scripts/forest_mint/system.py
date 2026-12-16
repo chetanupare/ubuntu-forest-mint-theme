@@ -173,6 +173,8 @@ def get_system():
             except Exception:
                 pass
 
+    gpu_pct = _read_gpu_pct()
+
     write_json(state_file, {"cpu_total": total, "cpu_idle": idle, "rx": rx_bytes, "tx": tx_bytes, "net_ts": now})
     return {
         "cpu": cpu_pct,
@@ -184,7 +186,27 @@ def get_system():
         "battery": bat_pct,
         "battery_status": bat_status,
         "ac_online": ac_online,
+        "gpu": gpu_pct,
     }
+
+
+def _read_gpu_pct():
+    """Return GPU utilization % (0-100) from sysfs or nvidia-smi, or None."""
+    for p in sorted(Path("/sys/class/drm").glob("card*/device/gpu_busy_percent")):
+        try:
+            return max(0, min(100, int(p.read_text(encoding="utf-8").strip())))
+        except Exception:
+            pass
+    try:
+        res = subprocess.run(
+            ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=0.8,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return max(0, min(100, int(float(res.stdout.strip().splitlines()[0]))))
+    except Exception:
+        pass
+    return None
 
 
 def handle_agenda(cfg, action="list", arg=""):

@@ -279,6 +279,67 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         feedsGroup.add(rssLabelRow);
 
         generalPage.add(feedsGroup);
+
+        const backupGroup = new Adw.PreferencesGroup({
+            title: 'Config Backup & Reset',
+            description: 'Export your settings or restore UI defaults (API keys & tokens are preserved)',
+        });
+        const exportRow = new Adw.ActionRow({
+            title: 'Export Config JSON',
+            subtitle: 'Save a backup copy of ~/.config/forest-mint/config.json',
+            activatable: true,
+        });
+        exportRow.add_suffix(new Gtk.Image({ icon_name: 'document-save-symbolic', valign: Gtk.Align.CENTER }));
+        exportRow.connect('activated', () => {
+            try {
+                const dialog = new Gtk.FileDialog({ initial_name: 'forest-mint-config.json' });
+                dialog.save(window, null, (dlg, res) => {
+                    try {
+                        const file = dlg.save_finish(res);
+                        if (file) {
+                            const data = JSON.stringify(this._loadConfig(), null, 2);
+                            file.replace_contents(data, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+                        }
+                    } catch (_e) { }
+                });
+            } catch (_e) { }
+        });
+        backupGroup.add(exportRow);
+
+        const resetRow = new Adw.ActionRow({
+            title: 'Reset UI Defaults',
+            subtitle: 'Restore default theme, timers, widgets, and Moss look',
+            activatable: true,
+        });
+        resetRow.add_suffix(new Gtk.Image({ icon_name: 'edit-undo-symbolic', valign: Gtk.Align.CENTER }));
+        resetRow.connect('activated', () => {
+            this._updateConfig(c => {
+                c.theme = 'forest-mint';
+                c.theme_colors = {};
+                c.focus_min = 25;
+                c.break_min = 5;
+                c.focus_auto_break = false;
+                c.focus_sound = true;
+                c.moss_enabled = true;
+                c.moss_keep_running_on_lock = false;
+                c.moss = {
+                    name: 'Moss',
+                    skin: 'terracotta',
+                    scale: 1.0,
+                    roam_enabled: true,
+                    sleep_timeout_sec: 25,
+                    show_thought_bubbles: true,
+                    show_fireflies: true,
+                    show_on_lock_screen: false,
+                    greeting_on_unlock: true,
+                };
+                c.widgets = {};
+            });
+            window.close();
+        });
+        backupGroup.add(resetRow);
+        generalPage.add(backupGroup);
+
         window.add(generalPage);
 
         // 2. Moss Page

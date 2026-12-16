@@ -1347,6 +1347,21 @@ export class MossMixin {
             }
         }
 
+        // Weather-aware leaf umbrella when raining
+        const wDesc = this._mossWeather?.desc || '';
+        if (/rain|drizzle|shower|thunderstorm/.test(wDesc) && m.mood !== 'carry') {
+            this._mossLine(cr, ox, oy, bx0 + 13.5, by0 + 3.0, bx0 + 13.5, by0 - 6.5, '#5a7d64', 0.9);
+            this._mossCell(cr, ox, oy, bx0 + 5.5, by0 - 8.0, 14.0, 2.2, '#4d9b5c', 0.92);
+            this._mossCell(cr, ox, oy, bx0 + 7.5, by0 - 9.4, 10.0, 1.8, '#7ad18a', 0.92);
+        }
+
+        // Pomodoro focus study book when Focus Timer is running
+        if (this._focusRunning && this._focusMode === 'focus' && !m.sleeping && m.mood !== 'carry') {
+            this._mossCell(cr, ox, oy, bx0 + 4.0, by0 + 7.4, 8.0, 2.8, '#6d4c41', 0.95);
+            this._mossCell(cr, ox, oy, bx0 + 4.4, by0 + 7.1, 3.3, 2.4, '#f5ebd6', 0.98);
+            this._mossCell(cr, ox, oy, bx0 + 8.3, by0 + 7.1, 3.3, 2.4, '#f5ebd6', 0.98);
+        }
+
         // Thinking bubble + animated '...' dots
         if (m.mood === 'thinking' && !this._mossReduced) {
             this._mossCell(cr, ox, oy, bx0 + 13.8, by0 - 2.4, 1.1, 1.1, '#dff5e7', 0.8);

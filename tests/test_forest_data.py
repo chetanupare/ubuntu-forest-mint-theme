@@ -158,6 +158,17 @@ class TestForestDataConfig(unittest.TestCase):
         self.assertEqual(res["items"][0]["title"], "[A] Alpha")
         self.assertEqual(res["items"][1]["title"], "[B] Beta")
 
+    def test_gpu_telemetry_fallback_and_sys_keys(self):
+        from forest_mint import system as sys_mod
+        with unittest.mock.patch("subprocess.run", side_effect=FileNotFoundError("no nvidia-smi")):
+            val = sys_mod._read_gpu_pct()
+        self.assertTrue(val is None or (0 <= val <= 100))
+
+    def test_mpris_cache_art_file_uri(self):
+        from forest_mint import media as media_mod
+        self.assertEqual(media_mod._cache_art("file:///tmp/cover.png"), "/tmp/cover.png")
+        self.assertEqual(media_mod._cache_art(""), "")
+
 
 if __name__ == "__main__":
     unittest.main()

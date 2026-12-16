@@ -237,6 +237,8 @@ export class WidgetsMixin {
 
         const npSec = this._makeSection('NOW PLAYING', width);
         const npRow = new St.BoxLayout({ style_class: 'fm-row-gap-md', y_align: Clutter.ActorAlign.CENTER });
+        this._albumArt = new St.Icon({ icon_size: 46, style_class: 'fm-album-art', visible: false });
+        npRow.add_child(this._albumArt);
 
         const infoCol = new St.BoxLayout({ vertical: true, x_expand: true, style_class: 'fm-col-gap-sm' });
         this._trackTitle = new St.Label({ text: 'Player idle', style_class: 'fm-track-title' });
@@ -358,6 +360,15 @@ export class WidgetsMixin {
             this._lyricBox.visible = false;
             this._liveBadge.visible = false;
             const lt = d?.last_track;
+            const artPath = lt?.art_path || '';
+            if (this._albumArt) {
+                if (artPath && GLib.file_test(artPath, GLib.FileTest.EXISTS)) {
+                    this._albumArt.gicon = new Gio.FileIcon({ file: Gio.File.new_for_path(artPath) });
+                    this._albumArt.visible = true;
+                } else {
+                    this._albumArt.visible = false;
+                }
+            }
             if (lt && lt.title) {
                 this._lastTrackQuery = lt.query || lt.title;
                 this._trackTitle.set_text(lt.title);
@@ -388,6 +399,14 @@ export class WidgetsMixin {
             : 'media-playback-start-symbolic';
         this._trackTitle.set_text(d.title);
         this._trackArtist.set_text(d.artist || '');
+        if (this._albumArt) {
+            if (d.art_path && GLib.file_test(d.art_path, GLib.FileTest.EXISTS)) {
+                this._albumArt.gicon = new Gio.FileIcon({ file: Gio.File.new_for_path(d.art_path) });
+                this._albumArt.visible = true;
+            } else {
+                this._albumArt.visible = false;
+            }
+        }
         if (d.lyric && this._isWidgetEnabled('lyrics')) {
             this._lyricBox.visible = true;
             this._lyricMain.set_text(d.lyric);
@@ -416,8 +435,26 @@ export class WidgetsMixin {
         // Notifications section (hidden when empty to keep layout quiet)
         this._notifSection = this._makeSection('NOTIFICATIONS', width, 'edit-clear-all-symbolic', () => {
             this._notifs = [];
+            this._saveNotifs();
             this._renderNotifications();
         });
+        try {
+            this._dndSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.notifications' });
+            const dndIcon = new St.Icon({
+                icon_name: this._dndSettings.get_boolean('show-banners') ? 'notifications-symbolic' : 'notifications-disabled-symbolic',
+                icon_size: 13,
+            });
+            const dndBtn = new St.Button({ style_class: 'fm-sec-action', reactive: true, child: dndIcon });
+            dndBtn.connect('clicked', () => {
+                const cur = this._dndSettings.get_boolean('show-banners');
+                this._dndSettings.set_boolean('show-banners', !cur);
+                dndIcon.icon_name = !cur ? 'notifications-symbolic' : 'notifications-disabled-symbolic';
+                this._showToast(!cur ? 'Notifications enabled' : 'Do Not Disturb enabled');
+            });
+            const hdr = this._notifSection.get_first_child();
+            if (hdr && hdr.add_child) hdr.add_child(dndBtn);
+        } catch (_e) { }
+        this._loadNotifs();
         this._notifListBox = new St.BoxLayout({ vertical: true, style_class: 'fm-col-gap-sm' });
         this._notifSection.add_child(this._notifListBox);
         col.add_child(this._notifSection);
@@ -462,8 +499,8 @@ export class WidgetsMixin {
             GLib.spawn_command_line_async('gnome-system-monitor')
         );
         this._sysMeters = {};
-        for (const [key, label] of [['cpu', 'CPU'], ['mem', 'Memory'], ['disk', 'Disk'], ['net', 'Network'], ['battery', 'Battery']]) {
-            const row = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER });
+        for (const [key, label] of [['cpu', 'CPU'], ['mem', 'Memory'], ['gpu', 'GPU'], ['disk', 'Disk'], ['net', 'Network'], ['battery', 'Battery']]) {
+            const row = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER, visible: key !== 'gpu' });
             const lbl = new St.Label({ text: label, style_class: 'fm-sys-label' });
             const track = new St.Widget({ style_class: 'fm-meter-track', width: 195, y_align: Clutter.ActorAlign.CENTER });
             const fill = new St.Widget({ style_class: 'fm-meter-fill', width: 0 });
@@ -473,7 +510,7 @@ export class WidgetsMixin {
             row.add_child(track);
             row.add_child(val);
             sSec.add_child(row);
-            this._sysMeters[key] = { fill, val };
+            this._sysMeters[key] = { row, fill, val };
             if (key === 'net') {
                 this._netSubLbl = new St.Label({ text: '↓ 0.0 MB/s  ↑ 0.0 MB/s', style_class: 'fm-net-sub' });
                 sSec.add_child(this._netSubLbl);
@@ -495,9 +532,32 @@ export class WidgetsMixin {
             body: notif.bannerBodyText || '',
             time: t,
         });
-        if (this._notifs.length > 3)
-            this._notifs.length = 3;
+        if (this._notifs.length > 5)
+            this._notifs.length = 5;
+        this._saveNotifs();
         this._renderNotifications();
+    }
+
+    _notifsCachePath() {
+        return GLib.build_filenamev([GLib.get_home_dir(), '.cache', 'forest-mint', 'notifications.json']);
+    }
+
+    _loadNotifs() {
+        try {
+            const [ok, bytes] = GLib.file_get_contents(this._notifsCachePath());
+            if (ok) {
+                const arr = JSON.parse(new TextDecoder().decode(bytes));
+                if (Array.isArray(arr)) this._notifs = arr.slice(0, 5);
+            }
+        } catch (_e) { }
+    }
+
+    _saveNotifs() {
+        try {
+            const p = this._notifsCachePath();
+            GLib.mkdir_with_parents(GLib.path_get_dirname(p), 0o755);
+            GLib.file_set_contents(p, JSON.stringify((this._notifs || []).slice(0, 5)));
+        } catch (_e) { }
     }
 
     _renderNotifications() {
@@ -522,6 +582,7 @@ export class WidgetsMixin {
             });
             closeBtn.connect('clicked', () => {
                 this._notifs = this._notifs.filter(x => x.id !== n.id);
+                this._saveNotifs();
                 this._renderNotifications();
             });
             card.add_child(txtCol);
@@ -596,6 +657,16 @@ export class WidgetsMixin {
             const pct = Math.max(0, Math.min(100, d[k] || 0));
             this._sysMeters[k].fill.width = Math.round(195 * (pct / 100));
             this._sysMeters[k].val.set_text(`${pct} %`);
+        }
+        if (this._sysMeters.gpu) {
+            if (typeof d.gpu === 'number') {
+                const gpct = Math.max(0, Math.min(100, d.gpu));
+                this._sysMeters.gpu.row.visible = true;
+                this._sysMeters.gpu.fill.width = Math.round(195 * (gpct / 100));
+                this._sysMeters.gpu.val.set_text(`${gpct} %`);
+            } else {
+                this._sysMeters.gpu.row.visible = false;
+            }
         }
         this._netSubLbl.set_text(`↓ ${d.rx_mbs} MB/s   ↑ ${d.tx_mbs} MB/s`);
 
