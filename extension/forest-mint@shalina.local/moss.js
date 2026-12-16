@@ -5,6 +5,8 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {resolveMossConfig} from './themes.js';
+
 export class MossMixin {
     _buildMossCompanion(monitor, railW, _scale) {
         this._mossMonitor = monitor;
@@ -508,10 +510,20 @@ export class MossMixin {
 
         const now = GLib.get_monotonic_time() / 1000000.0;
         const m = this._moss;
+        const mc = resolveMossConfig(this._cfg);
         const [aw, ah] = this._mossArea ? this._mossArea.get_transformed_size() : [156, 154];
         const ox = Math.round(aw / 2 - 32);
         const oy = Math.round(ah - 44);
-        this._mossDraw(cr, ox, oy, m, now);
+        cr.save();
+        if (mc.scale !== 1.0) {
+            const ax = aw / 2;
+            const ay = ah - 10;
+            cr.translate(ax, ay);
+            cr.scale(mc.scale, mc.scale);
+            cr.translate(-ax, -ay);
+        }
+        this._mossDraw(cr, ox, oy, m, now, mc);
+        cr.restore();
 
         cr.$dispose();
     }
@@ -707,13 +719,16 @@ export class MossMixin {
             }
         } else {
             const age = now - m.last;
+            const mc = resolveMossConfig(this._cfg);
+            const sleepAt = mc.sleep_timeout_sec;
+            const yawnAt = Math.max(5, sleepAt - 4);
             if ((timedMoods.includes(m.mood) || m.mood === 'dance' || m.mood === 'approach') && now >= m.mood_until) {
                 if (m.mood === 'yawn') active = 'sleep';
                 else active = 'calm';
-            } else if (age > 21 && age <= 25 && !m.yawned_for_sleep && !this._mossReduced && m.mood === 'calm') {
+            } else if (age > yawnAt && age <= sleepAt && !m.yawned_for_sleep && !this._mossReduced && m.mood === 'calm') {
                 m.yawned_for_sleep = true;
                 active = 'yawn';
-            } else if (age > 25 && m.mood !== 'roam' && m.mood !== 'run') {
+            } else if (age > sleepAt && m.mood !== 'roam' && m.mood !== 'run') {
                 active = 'sleep';
             } else if (m.mood === 'roam' || m.mood === 'run') {
                 active = m.mood;
@@ -726,7 +741,8 @@ export class MossMixin {
             m.yawned_for_sleep = false;
 
         // Autonomous roaming (walk or sprint) when calm and not hovered/pressed
-        if (active === 'calm' && !this._mossReduced && !this._mossPress && !m.dragging && now >= m.next_roam) {
+        const mossCfg = resolveMossConfig(this._cfg);
+        if (mossCfg.roam_enabled && active === 'calm' && !this._mossReduced && !this._mossPress && !m.dragging && now >= m.next_roam) {
             const near = ptrDist < 70;
             if (!near) {
                 const target = this._mossPickRoamTarget();
@@ -1096,7 +1112,9 @@ export class MossMixin {
         }
     }
 
-    _mossDraw(cr, baseOx, baseOy, m, now) {
+    _mossDraw(cr, baseOx, baseOy, m, now, mc = null) {
+        if (!mc) mc = resolveMossConfig(this._cfg);
+        const sk = mc.skin;
         // Ground contact shadow (stays on ground plane, shrinks with hop)
         if (m.mood !== 'carry') {
             const liftPx = Math.max(0, -(m.hop_y + m.bob_y));
@@ -1120,25 +1138,25 @@ export class MossMixin {
         const lx = m.lean_x || 0;
 
         // Back legs (darker shadow tone for 3D depth)
-        this._mossFoot(cr, ox, oy, 11.5 - m.foot_dx_l * 0.6, m.foot_lift_l, '#b5593b');
-        this._mossFoot(cr, ox, oy, 18.5 + m.foot_dx_r * 0.6, m.foot_lift_r, '#b5593b');
+        this._mossFoot(cr, ox, oy, 11.5 - m.foot_dx_l * 0.6, m.foot_lift_l, sk.shadow, sk.shadow);
+        this._mossFoot(cr, ox, oy, 18.5 + m.foot_dx_r * 0.6, m.foot_lift_r, sk.shadow, sk.shadow);
 
         // Rounded pixel body with multi-tone shading (16w x 10h)
         const bx0 = 8.0 + lx;
         const by0 = 8.0 + by;
-        this._mossCell(cr, ox, oy, bx0 + 1, by0, 14, bh, '#d97756');
-        this._mossCell(cr, ox, oy, bx0, by0 + 1, 16, Math.max(1.0, bh - 2.0), '#d97756');
+        this._mossCell(cr, ox, oy, bx0 + 1, by0, 14, bh, sk.body);
+        this._mossCell(cr, ox, oy, bx0, by0 + 1, 16, Math.max(1.0, bh - 2.0), sk.body);
         // Top-left sunlit highlight
-        this._mossCell(cr, ox, oy, bx0 + 2, by0, 10, 1.2, '#ec9677');
-        this._mossCell(cr, ox, oy, bx0 + 1, by0 + 1, 3, 2, '#ec9677');
+        this._mossCell(cr, ox, oy, bx0 + 2, by0, 10, 1.2, sk.highlight);
+        this._mossCell(cr, ox, oy, bx0 + 1, by0 + 1, 3, 2, sk.highlight);
         // Warm belly glow
-        this._mossCell(cr, ox, oy, bx0 + 3, by0 + 2.5, 10, Math.max(1.0, bh - 4.5), '#e68a6a');
+        this._mossCell(cr, ox, oy, bx0 + 3, by0 + 2.5, 10, Math.max(1.0, bh - 4.5), sk.belly);
         // Bottom shadow rim
-        this._mossCell(cr, ox, oy, bx0 + 1, by0 + bh - 1.3, 14, 1.3, '#b5593b');
+        this._mossCell(cr, ox, oy, bx0 + 1, by0 + bh - 1.3, 14, 1.3, sk.shadow);
 
         // Front legs
-        this._mossFoot(cr, ox, oy, 9.2 + m.foot_dx_l, m.foot_lift_l, '#d97756');
-        this._mossFoot(cr, ox, oy, 20.8 + m.foot_dx_r, m.foot_lift_r, '#d97756');
+        this._mossFoot(cr, ox, oy, 9.2 + m.foot_dx_l, m.foot_lift_l, sk.body, sk.shadow);
+        this._mossFoot(cr, ox, oy, 20.8 + m.foot_dx_r, m.foot_lift_r, sk.body, sk.shadow);
 
         // Little mint sprout on top of head (with physics tilt + affection bloom evolution)
         const st = m.sprout_tilt || 0;
@@ -1154,10 +1172,10 @@ export class MossMixin {
             this._mossCell(cr, ox, oy, bx0 + 5.5 + st, by0 - 5.2, 4.2, 2.0, '#4c6d94');
             this._mossCell(cr, ox, oy, bx0 + 9.2 + st * 1.4, by0 - 4.4, 1.8, 1.8, '#fff7f2');
         } else {
-            this._mossCell(cr, ox, oy, sx, sy - 2.2, 1.1, 2.4, '#4d9b5c');
-            this._mossCell(cr, ox, oy, sx - 2.2 + st, sy - 3.6, 2.5, 1.6, '#7ad18a');
-            this._mossCell(cr, ox, oy, sx + 0.8 + st, sy - 3.8, 2.6, 1.6, '#7ad18a');
-            this._mossCell(cr, ox, oy, sx + 1.2 + st, sy - 3.8, 1.4, 0.8, '#b5f0c0');
+            this._mossCell(cr, ox, oy, sx, sy - 2.2, 1.1, 2.4, sk.stem);
+            this._mossCell(cr, ox, oy, sx - 2.2 + st, sy - 3.6, 2.5, 1.6, sk.leaf);
+            this._mossCell(cr, ox, oy, sx + 0.8 + st, sy - 3.8, 2.6, 1.6, sk.leaf);
+            this._mossCell(cr, ox, oy, sx + 1.2 + st, sy - 3.8, 1.4, 0.8, sk.leaf_hi);
             if (bond >= 8) {
                 // Full tiny blossom
                 const fx = sx + 0.1 + st;
@@ -1399,7 +1417,7 @@ export class MossMixin {
         }
 
         // Gentle mint firefly / sparkle when calm or curious
-        if ((m.mood === 'calm' || m.mood === 'approach') && !this._mossReduced) {
+        if (mc.show_fireflies && (m.mood === 'calm' || m.mood === 'approach') && !this._mossReduced) {
             const fp = (now * 0.35) % 1.0;
             const fx = bx0 + 8.0 + Math.sin(now * 1.7) * 11.0;
             const fy = by0 - 3.0 + Math.cos(now * 2.3) * 3.5;
@@ -1439,7 +1457,7 @@ export class MossMixin {
         }
 
         // Cute FreeLLM AI thought/speech bubble pill above Moss
-        if (m.thought_text && now < m.thought_until) {
+        if (mc.show_thought_bubbles && m.thought_text && now < m.thought_until) {
             const fade = Math.min(1.0, (m.thought_until - now) / 0.8);
             cr.save();
             cr.selectFontFace('Sans', Cairo.FontSlant.NORMAL, Cairo.FontWeight.MEDIUM);
@@ -1468,10 +1486,10 @@ export class MossMixin {
         }
     }
 
-    _mossFoot(cr, ox, oy, gx, lift, color = '#d97756') {
+    _mossFoot(cr, ox, oy, gx, lift, color = '#d97756', shadow = '#b5593b') {
         const fy = 18.0 - lift;
         this._mossCell(cr, ox, oy, gx, fy, 1.8, 2.8, color);
-        this._mossCell(cr, ox, oy, gx - 0.2, fy + 2.0, 2.2, 0.9, '#b5593b');
+        this._mossCell(cr, ox, oy, gx - 0.2, fy + 2.0, 2.2, 0.9, shadow);
     }
 
     _reducedAnimations() {

@@ -46,6 +46,78 @@ export const THEME_PRESETS = {
     },
 };
 
+export const MOSS_SKINS = {
+    terracotta: {
+        label: 'Terracotta (Default)',
+        body: '#d97756',
+        highlight: '#ec9677',
+        belly: '#e68a6a',
+        shadow: '#b5593b',
+        leaf: '#7ad18a',
+        leaf_hi: '#b5f0c0',
+        stem: '#4d9b5c',
+    },
+    'forest-moss': {
+        label: 'Forest Moss',
+        body: '#58a878',
+        highlight: '#7cc89a',
+        belly: '#6bbd8b',
+        shadow: '#3c7d55',
+        leaf: '#a7f3ce',
+        leaf_hi: '#d1fae5',
+        stem: '#2d6a4f',
+    },
+    'ocean-slime': {
+        label: 'Ocean Slime',
+        body: '#4ea8de',
+        highlight: '#72c2f0',
+        belly: '#5fb4e6',
+        shadow: '#2c7da0',
+        leaf: '#80ffdb',
+        leaf_hi: '#b8ffec',
+        stem: '#2a9d8f',
+    },
+    'sakura-puff': {
+        label: 'Sakura Puff',
+        body: '#e88ca5',
+        highlight: '#f4b0c3',
+        belly: '#ef9eb4',
+        shadow: '#b85c77',
+        leaf: '#a7f3ce',
+        leaf_hi: '#d1fae5',
+        stem: '#4d9b5c',
+    },
+    'midnight-ink': {
+        label: 'Midnight Ink',
+        body: '#4b5563',
+        highlight: '#6b7280',
+        belly: '#5a6575',
+        shadow: '#374151',
+        leaf: '#9cf6c8',
+        leaf_hi: '#d1fae5',
+        stem: '#34d399',
+    },
+};
+
+export function resolveMossConfig(cfg = {}) {
+    const mc = (cfg.moss && typeof cfg.moss === 'object') ? cfg.moss : {};
+    const skin = MOSS_SKINS[mc.skin] || MOSS_SKINS.terracotta;
+    const scaleRaw = Number(mc.scale);
+    const scale = Number.isFinite(scaleRaw) ? Math.min(1.5, Math.max(0.7, scaleRaw)) : 1.0;
+    const sleepRaw = Number(mc.sleep_timeout_sec);
+    const sleepTimeout = Number.isFinite(sleepRaw) ? Math.max(10, sleepRaw) : 25;
+    return {
+        name: typeof mc.name === 'string' && mc.name.trim() ? mc.name.trim() : 'Moss',
+        skin,
+        skin_key: MOSS_SKINS[mc.skin] ? mc.skin : 'terracotta',
+        scale,
+        roam_enabled: mc.roam_enabled !== false,
+        sleep_timeout_sec: sleepTimeout,
+        show_thought_bubbles: mc.show_thought_bubbles !== false,
+        show_fireflies: mc.show_fireflies !== false,
+    };
+}
+
 function hexToRgbTuple(hex, fallback = '156, 246, 200') {
     if (typeof hex !== 'string') return fallback;
     const h = hex.trim().replace('#', '');

@@ -37,6 +37,7 @@ class TestForestDataConfig(unittest.TestCase):
         }
         self.assertTrue(expected_widgets.issubset(set(cfg["widgets"].keys())))
         self.assertIn("theme", cfg)
+        self.assertIn("moss", cfg)
 
     def test_set_and_get_config_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:

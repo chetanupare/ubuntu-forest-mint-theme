@@ -99,6 +99,7 @@ CONFIG_DOCS = {
     "theme_colors": ("Custom color overrides", "JSON object: accent, accent_soft, accent_fg, muted, text, surface_rgb"),
     "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
     "moss_keep_running_on_lock": ("Keep Moss running when the screen locks", "true | false"),
+    "moss": ("Moss companion customization", "JSON object: skin (terracotta|forest-moss|ocean-slime|sakura-puff|midnight-ink), scale, roam_enabled, sleep_timeout_sec, show_thought_bubbles, show_fireflies"),
     "widgets": ("Per-widget on/off toggles", "JSON object: clock, weather, todos, music, lyrics, notifications, agenda, system, github, rss, docker, smarthome, ai, moss — set any to false to hide it"),
     "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object: clock_sec, system_sec, mpris_sec, docker_sec, agenda_sec, weather_sec, github_sec, rss_sec'),
 }

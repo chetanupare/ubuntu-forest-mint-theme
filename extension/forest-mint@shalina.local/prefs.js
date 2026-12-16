@@ -5,7 +5,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {THEME_PRESETS} from './themes.js';
+import {MOSS_SKINS, THEME_PRESETS} from './themes.js';
 
 const WIDGET_DEFS = [
     ['clock', 'Clock', 'Upper-center oversized clock and date'],
@@ -211,6 +211,98 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         );
         mossGroup.add(mossEnabledRow);
         mossGroup.add(mossLockRow);
+
+        const mc = (cfg.moss && typeof cfg.moss === 'object') ? cfg.moss : {};
+        const skinKeys = Object.keys(MOSS_SKINS);
+        const skinModel = new Gtk.StringList();
+        for (const k of skinKeys) skinModel.append(MOSS_SKINS[k].label);
+        const skinRow = new Adw.ComboRow({
+            title: 'Moss Skin',
+            model: skinModel,
+            selected: Math.max(0, skinKeys.indexOf(mc.skin || 'terracotta')),
+        });
+        skinRow.connect('notify::selected', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.skin = skinKeys[skinRow.selected] || 'terracotta';
+            })
+        );
+        mossGroup.add(skinRow);
+
+        const scales = [0.8, 1.0, 1.2, 1.4];
+        const scaleModel = new Gtk.StringList();
+        for (const s of scales) scaleModel.append(`${s.toFixed(1)}x`);
+        const curScaleIdx = Math.max(0, scales.indexOf(Number(mc.scale) || 1.0));
+        const scaleRow = new Adw.ComboRow({
+            title: 'Moss Size',
+            model: scaleModel,
+            selected: curScaleIdx,
+        });
+        scaleRow.connect('notify::selected', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.scale = scales[scaleRow.selected] || 1.0;
+            })
+        );
+        mossGroup.add(scaleRow);
+
+        const roamRow = new Adw.SwitchRow({
+            title: 'Autonomous Roaming',
+            subtitle: 'Let Moss wander around the desktop when idle',
+            active: mc.roam_enabled !== false,
+        });
+        roamRow.connect('notify::active', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.roam_enabled = roamRow.active;
+            })
+        );
+        mossGroup.add(roamRow);
+
+        const bubblesRow = new Adw.SwitchRow({
+            title: 'Thought Bubbles',
+            subtitle: 'Show AI thought bubbles above Moss',
+            active: mc.show_thought_bubbles !== false,
+        });
+        bubblesRow.connect('notify::active', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.show_thought_bubbles = bubblesRow.active;
+            })
+        );
+        mossGroup.add(bubblesRow);
+
+        const fireflyRow = new Adw.SwitchRow({
+            title: 'Fireflies',
+            subtitle: 'Show ambient firefly particles around Moss',
+            active: mc.show_fireflies !== false,
+        });
+        fireflyRow.connect('notify::active', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.show_fireflies = fireflyRow.active;
+            })
+        );
+        mossGroup.add(fireflyRow);
+
+        const sleepRow = new Adw.SpinRow({
+            title: 'Sleep Timeout (seconds)',
+            subtitle: 'Idle time before Moss falls asleep',
+            adjustment: new Gtk.Adjustment({
+                lower: 10,
+                upper: 600,
+                step_increment: 5,
+                value: Number(mc.sleep_timeout_sec) || 25,
+            }),
+        });
+        sleepRow.connect('notify::value', () =>
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.sleep_timeout_sec = Math.round(sleepRow.value);
+            })
+        );
+        mossGroup.add(sleepRow);
+
         mossPage.add(mossGroup);
         window.add(mossPage);
 
