@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Cairo from 'gi://cairo';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -129,6 +130,37 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             })
         );
         displayGroup.add(themeRow);
+
+        const swatchFlow = new Gtk.FlowBox({
+            selection_mode: Gtk.SelectionMode.NONE,
+            max_children_per_line: 3,
+            column_spacing: 8,
+            row_spacing: 8,
+            margin_top: 8,
+            margin_bottom: 4,
+        });
+        for (let idx = 0; idx < themeKeys.length; idx++) {
+            const k = themeKeys[idx];
+            const t = THEME_PRESETS[k];
+            const btn = new Gtk.Button({ css_classes: ['card'] });
+            const box = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 8, margin_top: 6, margin_bottom: 6, margin_start: 10, margin_end: 10 });
+            const dot = new Gtk.DrawingArea({ content_width: 14, content_height: 14 });
+            dot.set_draw_func((_a, cr, w, h) => {
+                const rgba = new Gdk.RGBA();
+                rgba.parse(t.accent);
+                cr.arc(w / 2, h / 2, 6, 0, Math.PI * 2);
+                cr.setSourceRGBA(rgba.red, rgba.green, rgba.blue, 1);
+                cr.fill();
+            });
+            box.append(dot);
+            box.append(new Gtk.Label({ label: t.label }));
+            btn.set_child(box);
+            btn.connect('clicked', () => { themeRow.selected = idx; });
+            swatchFlow.append(btn);
+        }
+        const swatchRow = new Adw.ActionRow({ title: 'Quick Theme Swatches' });
+        swatchRow.set_child(swatchFlow);
+        displayGroup.add(swatchRow);
 
         const accentRow = new Adw.EntryRow({
             title: 'Custom Accent Hex (optional, e.g. #9cf6c8)',
@@ -382,6 +414,118 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             title: 'Moss',
             icon_name: 'face-smile-symbolic',
         });
+        const mc = (cfg.moss && typeof cfg.moss === 'object') ? cfg.moss : {};
+        let curSkinKey = MOSS_SKINS[mc.skin] ? mc.skin : 'terracotta';
+        let curScaleVal = Number(mc.scale) || 1.0;
+        let previewBounceUntil = 0;
+        let previewHappyUntil = 0;
+
+        const previewGroup = new Adw.PreferencesGroup({
+            title: 'Interactive Preview',
+            description: 'Click Moss to pat, or change skin and size below',
+        });
+        const previewBox = new Gtk.Box({
+            orientation: Gtk.Orientation.HORIZONTAL,
+            spacing: 16,
+            margin_top: 6,
+            margin_bottom: 6,
+            margin_start: 8,
+            margin_end: 8,
+            halign: Gtk.Align.CENTER,
+        });
+        const mossCanvas = new Gtk.DrawingArea({ content_width: 160, content_height: 110 });
+        const hexRgb = (hex) => {
+            const h = hex.replace('#', '');
+            return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
+        };
+        mossCanvas.set_draw_func((_area, cr, w, h) => {
+            const sk = MOSS_SKINS[curSkinKey] || MOSS_SKINS.terracotta;
+            const now = GLib.get_monotonic_time() / 1000000.0;
+            const hop = now < previewBounceUntil ? -Math.abs(Math.sin((previewBounceUntil - now) * 8)) * 10 : 0;
+            cr.setSourceRGBA(0.05, 0.11, 0.09, 0.9);
+            cr.rectangle(0, 0, w, h);
+            cr.fill();
+            cr.save();
+            cr.translate(w / 2, h / 2 + 12);
+            cr.scale(curScaleVal, curScaleVal);
+            cr.setSourceRGBA(0, 0, 0, 0.35);
+            cr.save();
+            cr.translate(0, 22);
+            cr.scale(22, 4.5);
+            cr.arc(0, 0, 1, 0, Math.PI * 2);
+            cr.restore();
+            cr.fill();
+            cr.translate(0, hop);
+            const [sr, sg, sb] = hexRgb(sk.stem);
+            cr.setSourceRGB(sr, sg, sb);
+            cr.setLineWidth(3);
+            cr.moveTo(0, -16);
+            cr.lineTo(0, -26);
+            cr.stroke();
+            const [lr, lg, lb] = hexRgb(sk.leaf);
+            cr.setSourceRGB(lr, lg, lb);
+            cr.arc(-6, -27, 5, 0, Math.PI * 2);
+            cr.arc(6, -27, 5, 0, Math.PI * 2);
+            cr.fill();
+            const [br, bg, bb] = hexRgb(sk.body);
+            cr.setSourceRGB(br, bg, bb);
+            cr.rectangle(-22, -16, 44, 32);
+            cr.fill();
+            const [hr, hg, hb] = hexRgb(sk.highlight);
+            cr.setSourceRGB(hr, hg, hb);
+            cr.rectangle(-18, -14, 30, 5);
+            cr.fill();
+            cr.setSourceRGB(0.14, 0.10, 0.09);
+            if (now < previewHappyUntil) {
+                cr.setLineWidth(2.4);
+                cr.arc(-8, -2, 3.5, Math.PI, 0);
+                cr.stroke();
+                cr.arc(8, -2, 3.5, Math.PI, 0);
+                cr.stroke();
+                cr.setSourceRGB(0.95, 0.42, 0.5);
+                cr.arc(0, -34, 3, 0, Math.PI * 2);
+                cr.fill();
+            } else {
+                cr.rectangle(-10, -5, 4, 6);
+                cr.rectangle(6, -5, 4, 6);
+                cr.fill();
+            }
+            cr.restore();
+        });
+        let animId = null;
+        const triggerPreview = (dur) => {
+            const now = GLib.get_monotonic_time() / 1000000.0;
+            previewBounceUntil = now + 0.65;
+            previewHappyUntil = now + dur;
+            if (!animId) {
+                animId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 33, () => {
+                    mossCanvas.queue_draw();
+                    if ((GLib.get_monotonic_time() / 1000000.0) >= previewHappyUntil) {
+                        animId = null;
+                        return GLib.SOURCE_REMOVE;
+                    }
+                    return GLib.SOURCE_CONTINUE;
+                });
+            }
+        };
+        const clickCtrl = new Gtk.GestureClick();
+        clickCtrl.connect('pressed', () => triggerPreview(1.4));
+        mossCanvas.add_controller(clickCtrl);
+
+        const ctrlCol = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 8, valign: Gtk.Align.CENTER });
+        const patBtn = new Gtk.Button({ label: 'Pat Moss' });
+        patBtn.connect('clicked', () => triggerPreview(1.4));
+        const berryBtn = new Gtk.Button({ label: 'Give Berry' });
+        berryBtn.connect('clicked', () => triggerPreview(2.0));
+        ctrlCol.append(patBtn);
+        ctrlCol.append(berryBtn);
+        previewBox.append(mossCanvas);
+        previewBox.append(ctrlCol);
+        const previewRow = new Adw.ActionRow();
+        previewRow.set_child(previewBox);
+        previewGroup.add(previewRow);
+        mossPage.add(previewGroup);
+
         const mossGroup = new Adw.PreferencesGroup({title: 'Moss Companion'});
 
         const mossOn = (cfg.widgets && typeof cfg.widgets.moss === 'boolean')
@@ -413,7 +557,6 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         mossGroup.add(mossEnabledRow);
         mossGroup.add(mossLockRow);
 
-        const mc = (cfg.moss && typeof cfg.moss === 'object') ? cfg.moss : {};
         const mossNameRow = new Adw.EntryRow({
             title: 'Companion Name',
             text: mc.name || 'Moss',
@@ -434,12 +577,14 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             model: skinModel,
             selected: Math.max(0, skinKeys.indexOf(mc.skin || 'terracotta')),
         });
-        skinRow.connect('notify::selected', () =>
+        skinRow.connect('notify::selected', () => {
+            curSkinKey = skinKeys[skinRow.selected] || 'terracotta';
+            mossCanvas.queue_draw();
             this._updateConfig(c => {
                 c.moss = c.moss || {};
-                c.moss.skin = skinKeys[skinRow.selected] || 'terracotta';
-            })
-        );
+                c.moss.skin = curSkinKey;
+            });
+        });
         mossGroup.add(skinRow);
 
         const scales = [0.8, 1.0, 1.2, 1.4];
@@ -451,12 +596,14 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             model: scaleModel,
             selected: curScaleIdx,
         });
-        scaleRow.connect('notify::selected', () =>
+        scaleRow.connect('notify::selected', () => {
+            curScaleVal = scales[scaleRow.selected] || 1.0;
+            mossCanvas.queue_draw();
             this._updateConfig(c => {
                 c.moss = c.moss || {};
-                c.moss.scale = scales[scaleRow.selected] || 1.0;
-            })
-        );
+                c.moss.scale = curScaleVal;
+            });
+        });
         mossGroup.add(scaleRow);
 
         const roamRow = new Adw.SwitchRow({

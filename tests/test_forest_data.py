@@ -220,19 +220,6 @@ class TestForestDataConfig(unittest.TestCase):
             cleared = sys_mod.handle_todos(cfg, "clear_done")
             self.assertEqual([t["id"] for t in cleared], ["3", "1"])
 
-    def test_studio_reset_preserves_secrets(self):
-        import forest_studio
-        out = forest_studio._reset_ui_defaults({
-            "theme": "sakura-dusk",
-            "freellm_api_key": "secret-123",
-            "ha_token": "ha-456",
-            "city": "Tokyo",
-        })
-        self.assertEqual(out.get("freellm_api_key"), "secret-123")
-        self.assertEqual(out.get("ha_token"), "ha-456")
-        self.assertEqual(out.get("city"), "Tokyo")
-        self.assertEqual(out.get("theme"), "forest-mint")
-
 
 if __name__ == "__main__":
     unittest.main()

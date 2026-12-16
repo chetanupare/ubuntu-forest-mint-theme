@@ -104,14 +104,10 @@ if [[ "$UPDATE_ONLY" -eq 1 ]]; then
     glib-compile-schemas "$EXT_DST/schemas"
   fi
   cp "$ROOT_DIR/scripts/forest_data.py" "$BIN_DST/forest_data.py"
-  cp "$ROOT_DIR/scripts/forest_studio.py" "$BIN_DST/forest_studio.py"
-  cp "$ROOT_DIR/scripts/forest-mint-studio" "$BIN_DST/forest-mint-studio"
   cp -r "$ROOT_DIR/scripts/forest_mint/"* "$BIN_DST/forest_mint/"
-  mkdir -p "$HOME/.local/share/forest-mint/studio"
-  cp -r "$ROOT_DIR/studio/"* "$HOME/.local/share/forest-mint/studio/"
   cp "$ROOT_DIR/scripts/moss.py" "$BIN_DST/moss.py"
   cp "$ROOT_DIR/scripts/forest-mint-moss" "$BIN_DST/forest-mint-moss"
-  chmod +x "$BIN_DST/forest_data.py" "$BIN_DST/forest_studio.py" "$BIN_DST/forest-mint-studio" "$BIN_DST/moss.py" "$BIN_DST/forest-mint-moss"
+  chmod +x "$BIN_DST/forest_data.py" "$BIN_DST/moss.py" "$BIN_DST/forest-mint-moss"
   ok "Updated $EXT_DST and $BIN_DST (config & backups untouched)"
   exit 0
 fi

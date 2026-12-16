@@ -3,11 +3,10 @@
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
 ## v1.9.0
-- Added **Forest Mint Studio** (`forest-mint-studio` / `scripts/forest_studio.py` + `studio/`), an interactive web configuration panel with:
-  - Live desktop HUD preview (rail edge, glass opacity, clock, widgets, Moss badge)
-  - Visual theme preset cards, custom color pickers, and Wallpaper Auto-Sample
-  - Interactive HTML5 Canvas Moss designer (click/pat/berry reactions, live skin & scale preview)
-  - Full widget toggles, multi-RSS feed editor, Focus Timer & AI/Smart Home settings, JSON export, and native `<dialog>` reset
+- Upgraded native GTK4/Libadwaita Preferences (`gnome-extensions prefs forest-mint@shalina.local`) with:
+  - Visual color-swatch theme cards on the **General** tab
+  - Interactive Cairo `Gtk.DrawingArea` Moss live preview (click to pat / give berry, live skin & scale redraw)
+  - Direct **Preferences** button (`preferences-desktop-theme-symbolic`) on the vertical rail calling `openPreferences()`
 
 ## v1.8.0
 - Focus Timer daily completed session counter (`×N` badge)

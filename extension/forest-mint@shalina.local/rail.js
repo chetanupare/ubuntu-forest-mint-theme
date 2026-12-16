@@ -260,10 +260,9 @@ export class RailMixin {
             )
         );
         this._leftRail.add_child(
-            this._makeIconBtn('text-editor-symbolic', 'fm-rail-btn', () => {
-                const cfgFile = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'forest-mint', 'config.json']);
-                GLib.spawn_command_line_async(`xdg-open ${cfgFile}`);
-            })
+            this._makeIconBtn('preferences-desktop-theme-symbolic', 'fm-rail-btn', () =>
+                this.openPreferences()
+            )
         );
         this._leftRail.add_child(
             this._makeIconBtn('system-shutdown-symbolic', 'fm-rail-btn fm-rail-power', () =>
