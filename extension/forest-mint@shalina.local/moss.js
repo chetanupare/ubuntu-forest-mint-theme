@@ -1207,20 +1207,52 @@ export class MossMixin {
         this._mossFoot(cr, ox, oy, 9.2 + m.foot_dx_l, m.foot_lift_l, sk.body, sk.shadow);
         this._mossFoot(cr, ox, oy, 20.8 + m.foot_dx_r, m.foot_lift_r, sk.body, sk.shadow);
 
-        // Little mint sprout on top of head (with physics tilt + hover wiggle + affection bloom evolution)
+        // Species traits (crown/ears/tail/aura) + hover wiggle
         const hoverWiggle = (this._mossHovered && !m.sleeping && !this._mossReduced) ? Math.sin(now * 9.0) * 0.7 : 0;
         const st = (m.sprout_tilt || 0) + hoverWiggle;
         const sx = bx0 + 7.5 + st * 0.4;
         const sy = by0;
+        const species = mc.species || 'moss';
         const mem = this._mossState.memory || {};
         const bond = (mem.berries || 0) + (mem.loves || 0);
         const hrNow = new Date().getHours();
+        if (species === 'lumi') {
+            this._mossCell(cr, ox, oy, bx0 + 5.2, by0 + 4.0, 5.6, 3.2, sk.leaf_hi, 0.55);
+        } else if (species === 'pip') {
+            const wag = this._mossReduced ? 0 : Math.sin(now * 6.5) * 1.4;
+            const tx = m.facing > 0 ? bx0 - 3.6 : bx0 + 16.4;
+            this._mossCell(cr, ox, oy, tx, by0 + 5.2 + wag * 0.4, 3.4, 2.2, sk.body);
+            this._mossCell(cr, ox, oy, tx + (m.facing > 0 ? -0.4 : 1.2), by0 + 5.0 + wag * 0.5, 1.4, 1.4, sk.highlight);
+        }
         if ((m.sleeping || m.mood === 'sleep') && (hrNow >= 21 || hrNow < 6)) {
             // Cozy sleep nightcap
             this._mossCell(cr, ox, oy, bx0 + 2.0, by0 - 1.4, 12.0, 2.0, '#cfe3d6');
             this._mossCell(cr, ox, oy, bx0 + 3.5, by0 - 3.6, 8.5, 2.4, '#4c6d94');
             this._mossCell(cr, ox, oy, bx0 + 5.5 + st, by0 - 5.2, 4.2, 2.0, '#4c6d94');
             this._mossCell(cr, ox, oy, bx0 + 9.2 + st * 1.4, by0 - 4.4, 1.8, 1.8, '#fff7f2');
+        } else if (species === 'pebble') {
+            // Forest frog eye-bumps + tiny lilypad cap
+            this._mossCell(cr, ox, oy, bx0 + 2.2, sy - 2.0, 3.4, 2.4, sk.highlight);
+            this._mossCell(cr, ox, oy, bx0 + 10.4, sy - 2.0, 3.4, 2.4, sk.highlight);
+            this._mossCell(cr, ox, oy, sx - 2.6 + st * 0.4, sy - 3.4, 6.4, 1.5, sk.leaf);
+        } else if (species === 'bramble') {
+            // Pine buddy crown tufts
+            for (const kx of [2.2, 6.8, 11.4]) {
+                this._mossCell(cr, ox, oy, bx0 + kx + st * 0.25, sy - 2.4, 2.4, 2.4, sk.shadow);
+                this._mossCell(cr, ox, oy, bx0 + kx + 0.5 + st * 0.35, sy - 3.6, 1.4, 1.4, sk.leaf);
+            }
+        } else if (species === 'lumi') {
+            // Floating glowing wisp halo
+            const floatY = this._mossReduced ? 0 : Math.sin(now * 3.5) * 0.9;
+            this._mossCell(cr, ox, oy, sx - 3.0 + st * 0.3, sy - 4.2 + floatY, 7.0, 1.3, sk.leaf_hi, 0.9);
+            this._mossCell(cr, ox, oy, sx - 1.5 + st * 0.3, sy - 5.5 + floatY, 4.0, 1.0, '#ffffff', 0.75);
+        } else if (species === 'pip') {
+            // Pointed fox spirit ears with inner tint
+            for (const exOff of [1.8, 11.2]) {
+                this._mossCell(cr, ox, oy, bx0 + exOff, sy - 3.2, 3.0, 3.2, sk.body);
+                this._mossCell(cr, ox, oy, bx0 + exOff + 0.6, sy - 4.4, 1.8, 1.6, sk.highlight);
+                this._mossCell(cr, ox, oy, bx0 + exOff + 0.8, sy - 2.4, 1.4, 1.8, '#f4b0c3');
+            }
         } else {
             this._mossCell(cr, ox, oy, sx, sy - 2.2, 1.1, 2.4, sk.stem);
             this._mossCell(cr, ox, oy, sx - 2.2 + st, sy - 3.6, 2.5, 1.6, sk.leaf);

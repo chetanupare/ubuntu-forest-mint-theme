@@ -7,7 +7,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {LAYOUT_PRESETS, MOSS_SKINS, THEME_PRESETS} from './themes.js';
+import {COMPANION_SPECIES, LAYOUT_PRESETS, MOSS_SKINS, THEME_PRESETS} from './themes.js';
 
 const WIDGET_DEFS = [
     ['clock', 'Clock', 'Upper-center oversized clock and date'],
@@ -415,6 +415,7 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             icon_name: 'face-smile-symbolic',
         });
         const mc = (cfg.moss && typeof cfg.moss === 'object') ? cfg.moss : {};
+        let curSpeciesKey = COMPANION_SPECIES[mc.species] ? mc.species : 'moss';
         let curSkinKey = MOSS_SKINS[mc.skin] ? mc.skin : 'terracotta';
         let curScaleVal = Number(mc.scale) || 1.0;
         let previewBounceUntil = 0;
@@ -456,21 +457,68 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             cr.restore();
             cr.fill();
             cr.translate(0, hop);
-            const [sr, sg, sb] = hexRgb(sk.stem);
-            cr.setSourceRGB(sr, sg, sb);
-            cr.setLineWidth(3);
-            cr.moveTo(0, -16);
-            cr.lineTo(0, -26);
-            cr.stroke();
-            const [lr, lg, lb] = hexRgb(sk.leaf);
-            cr.setSourceRGB(lr, lg, lb);
-            cr.arc(-6, -27, 5, 0, Math.PI * 2);
-            cr.arc(6, -27, 5, 0, Math.PI * 2);
-            cr.fill();
+            if (curSpeciesKey === 'pebble') {
+                const [hr, hg, hb] = hexRgb(sk.highlight);
+                cr.setSourceRGB(hr, hg, hb);
+                cr.arc(-13, -18, 6, 0, Math.PI * 2);
+                cr.arc(13, -18, 6, 0, Math.PI * 2);
+                cr.fill();
+                const [lr, lg, lb] = hexRgb(sk.leaf);
+                cr.setSourceRGB(lr, lg, lb);
+                cr.rectangle(-10, -24, 20, 4);
+                cr.fill();
+            } else if (curSpeciesKey === 'bramble') {
+                const [sr, sg, sb] = hexRgb(sk.shadow);
+                const [lr, lg, lb] = hexRgb(sk.leaf);
+                for (const kx of [-13, 0, 13]) {
+                    cr.setSourceRGB(sr, sg, sb);
+                    cr.rectangle(kx - 4, -22, 8, 6);
+                    cr.fill();
+                    cr.setSourceRGB(lr, lg, lb);
+                    cr.rectangle(kx - 2, -26, 4, 4);
+                    cr.fill();
+                }
+            } else if (curSpeciesKey === 'lumi') {
+                const [lr, lg, lb] = hexRgb(sk.leaf);
+                cr.setSourceRGB(lr, lg, lb);
+                cr.rectangle(-10, -27, 20, 3.5);
+                cr.fill();
+                cr.setSourceRGB(1, 1, 1);
+                cr.rectangle(-5, -31, 10, 2.5);
+                cr.fill();
+            } else if (curSpeciesKey === 'pip') {
+                const [br, bg, bb] = hexRgb(sk.body);
+                cr.setSourceRGB(br, bg, bb);
+                cr.rectangle(-20, -25, 9, 10);
+                cr.rectangle(11, -25, 9, 10);
+                cr.fill();
+                cr.setSourceRGB(0.95, 0.69, 0.76);
+                cr.rectangle(-18, -22, 5, 6);
+                cr.rectangle(13, -22, 5, 6);
+                cr.fill();
+            } else {
+                const [sr, sg, sb] = hexRgb(sk.stem);
+                cr.setSourceRGB(sr, sg, sb);
+                cr.setLineWidth(3);
+                cr.moveTo(0, -16);
+                cr.lineTo(0, -26);
+                cr.stroke();
+                const [lr, lg, lb] = hexRgb(sk.leaf);
+                cr.setSourceRGB(lr, lg, lb);
+                cr.arc(-6, -27, 5, 0, Math.PI * 2);
+                cr.arc(6, -27, 5, 0, Math.PI * 2);
+                cr.fill();
+            }
             const [br, bg, bb] = hexRgb(sk.body);
             cr.setSourceRGB(br, bg, bb);
             cr.rectangle(-22, -16, 44, 32);
             cr.fill();
+            if (curSpeciesKey === 'lumi') {
+                const [lr, lg, lb] = hexRgb(sk.leaf);
+                cr.setSourceRGBA(lr, lg, lb, 0.55);
+                cr.rectangle(-8, 1, 16, 8);
+                cr.fill();
+            }
             const [hr, hg, hb] = hexRgb(sk.highlight);
             cr.setSourceRGB(hr, hg, hb);
             cr.rectangle(-18, -14, 30, 5);
@@ -568,6 +616,25 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             })
         );
         mossGroup.add(mossNameRow);
+
+        const speciesKeys = Object.keys(COMPANION_SPECIES);
+        const speciesModel = new Gtk.StringList();
+        for (const k of speciesKeys) speciesModel.append(COMPANION_SPECIES[k].label);
+        const speciesRow = new Adw.ComboRow({
+            title: 'Companion Type',
+            subtitle: 'Choose between Moss, Pebble, Bramble, Lumi, or Pip',
+            model: speciesModel,
+            selected: Math.max(0, speciesKeys.indexOf(curSpeciesKey)),
+        });
+        speciesRow.connect('notify::selected', () => {
+            curSpeciesKey = speciesKeys[speciesRow.selected] || 'moss';
+            mossCanvas.queue_draw();
+            this._updateConfig(c => {
+                c.moss = c.moss || {};
+                c.moss.species = curSpeciesKey;
+            });
+        });
+        mossGroup.add(speciesRow);
 
         const skinKeys = Object.keys(MOSS_SKINS);
         const skinModel = new Gtk.StringList();

@@ -2,6 +2,14 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.9.1
+- Added 4 new desktop companion types alongside **Moss (Sproutling)**:
+  - **Pebble** (Forest Frog with lilypad cap)
+  - **Bramble** (Pine Buddy with spiky crown tufts)
+  - **Lumi** (Forest Wisp with glowing halo & lantern belly)
+  - **Pip** (Fox Spirit with pointed ears & wagging tail)
+- Added **Companion Type** selector and live Cairo preview rendering for all 5 companions in Preferences
+
 ## v1.9.0
 - Upgraded native GTK4/Libadwaita Preferences (`gnome-extensions prefs forest-mint@shalina.local`) with:
   - Visual color-swatch theme cards on the **General** tab

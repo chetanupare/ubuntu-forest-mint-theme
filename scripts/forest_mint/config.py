@@ -107,7 +107,7 @@ CONFIG_DOCS = {
     "focus_sound": ("Play chime when focus/break finishes", "true | false"),
     "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
     "moss_keep_running_on_lock": ("Keep Moss running when the screen locks", "true | false"),
-    "moss": ("Moss companion customization", "JSON object: skin (terracotta|forest-moss|ocean-slime|sakura-puff|midnight-ink), scale, roam_enabled, sleep_timeout_sec, show_thought_bubbles, show_fireflies, show_on_lock_screen, greeting_on_unlock"),
+    "moss": ("Moss companion customization", "JSON object: species (moss|pebble|bramble|lumi|pip), skin (terracotta|forest-moss|ocean-slime|sakura-puff|midnight-ink), scale, roam_enabled, sleep_timeout_sec, show_thought_bubbles, show_fireflies, show_on_lock_screen, greeting_on_unlock"),
     "widgets": ("Per-widget on/off toggles", "JSON object: clock, weather, todos, music, lyrics, notifications, agenda, system, github, rss, docker, smarthome, ai, moss — set any to false to hide it"),
     "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object: clock_sec, system_sec, mpris_sec, docker_sec, agenda_sec, weather_sec, github_sec, rss_sec'),
 }

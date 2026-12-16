@@ -30,6 +30,7 @@
   "focus_sound": true,
   "moss": {
     "name": "Moss",
+    "species": "moss",
     "skin": "terracotta",
     "scale": 1.0,
     "roam_enabled": true,

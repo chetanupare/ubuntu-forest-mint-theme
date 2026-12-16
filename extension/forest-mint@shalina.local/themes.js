@@ -108,6 +108,14 @@ export const MOSS_SKINS = {
     },
 };
 
+export const COMPANION_SPECIES = {
+    moss: { label: 'Moss (Sproutling)', default_name: 'Moss', default_skin: 'terracotta' },
+    pebble: { label: 'Pebble (Forest Frog)', default_name: 'Pebble', default_skin: 'forest-moss' },
+    bramble: { label: 'Bramble (Pine Buddy)', default_name: 'Bramble', default_skin: 'terracotta' },
+    lumi: { label: 'Lumi (Forest Wisp)', default_name: 'Lumi', default_skin: 'ocean-slime' },
+    pip: { label: 'Pip (Fox Spirit)', default_name: 'Pip', default_skin: 'sakura-puff' },
+};
+
 export const LAYOUT_PRESETS = {
     full: {
         label: 'Full HUD',
@@ -132,6 +140,7 @@ export function resolveMossConfig(cfg = {}) {
     const sleepTimeout = Number.isFinite(sleepRaw) ? Math.max(10, sleepRaw) : 25;
     return {
         name: typeof mc.name === 'string' && mc.name.trim() ? mc.name.trim() : 'Moss',
+        species: COMPANION_SPECIES[mc.species] ? mc.species : 'moss',
         skin,
         skin_key: MOSS_SKINS[mc.skin] ? mc.skin : 'terracotta',
         scale,
