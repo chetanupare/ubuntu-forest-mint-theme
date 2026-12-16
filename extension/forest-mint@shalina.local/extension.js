@@ -28,6 +28,7 @@ export default class ForestMintExtension extends Extension {
         this._signals = [];
         this._notifs = [];
         this._widgetActors = [];
+        this._draggablePanels = [];
         this._isPlaying = false;
         this._lastTrackQuery = '';
         this._helperPath = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'forest_data.py']);
@@ -268,6 +269,7 @@ export default class ForestMintExtension extends Extension {
         this._widgetsMenu = null;
         this._themeMenu = null;
         this._widgetActors = [];
+        this._draggablePanels = [];
         this._unloadTheme();
         if (this._mossArea) {
             try {
@@ -323,6 +325,7 @@ export default class ForestMintExtension extends Extension {
                 this._autoThemeColors = null;
             this._applyTheme();
             this._applyWidgetVisibility();
+            this._syncDraggablePanels();
             this._onSessionModeChanged();
             if (!this._focusRunning && this._resetFocusTimer)
                 this._resetFocusTimer();
@@ -607,9 +610,79 @@ export default class ForestMintExtension extends Extension {
             btn.connect('clicked', onAction);
             hdrRow.add_child(btn);
         }
+        const minIcon = new St.Icon({ icon_name: 'pan-down-symbolic', icon_size: 13 });
+        const minBtn = new St.Button({ style_class: 'fm-sec-action', child: minIcon });
+        let collapsed = false;
+        minBtn.connect('clicked', () => {
+            collapsed = !collapsed;
+            minIcon.icon_name = collapsed ? 'pan-end-symbolic' : 'pan-down-symbolic';
+            const children = box.get_children();
+            for (let i = 2; i < children.length; i++)
+                children[i].visible = !collapsed;
+        });
+        hdrRow.add_child(minBtn);
         box.add_child(hdrRow);
         box.add_child(new St.Widget({ style_class: 'fm-divider' }));
         return box;
+    }
+
+    _registerDraggablePanel(key, actor, defaultReactive = false) {
+        if (!actor) return actor;
+        const pos = this._cfg?.widget_positions?.[key];
+        if (Array.isArray(pos) && pos.length === 2 && Number.isFinite(pos[0]) && Number.isFinite(pos[1])) {
+            actor.x = pos[0];
+            actor.y = pos[1];
+        }
+        let dragging = false;
+        let startX = 0, startY = 0, origX = 0, origY = 0;
+        actor.connect('button-press-event', (_a, ev) => {
+            if (this._cfg?.layout_edit_mode !== true || ev.get_button() !== 1)
+                return Clutter.EVENT_PROPAGATE;
+            dragging = true;
+            const [px, py] = ev.get_coords();
+            startX = px;
+            startY = py;
+            origX = actor.x;
+            origY = actor.y;
+            return Clutter.EVENT_STOP;
+        });
+        actor.connect('motion-event', (_a, ev) => {
+            if (!dragging) return Clutter.EVENT_PROPAGATE;
+            const [px, py] = ev.get_coords();
+            const mon = this._getTargetMonitor() || { x: 0, y: 0, width: 1920, height: 1080 };
+            actor.x = Math.max(0, Math.min(mon.width - 80, Math.round(origX + (px - startX))));
+            actor.y = Math.max(0, Math.min(mon.height - 60, Math.round(origY + (py - startY))));
+            return Clutter.EVENT_STOP;
+        });
+        actor.connect('button-release-event', () => {
+            if (!dragging) return Clutter.EVENT_PROPAGATE;
+            dragging = false;
+            const cfg = this._loadConfig();
+            cfg.widget_positions = cfg.widget_positions || {};
+            cfg.widget_positions[key] = [Math.round(actor.x), Math.round(actor.y)];
+            this._saveConfig(cfg);
+            return Clutter.EVENT_STOP;
+        });
+        this._draggablePanels.push({ key, actor, defaultReactive, defX: actor.x, defY: actor.y });
+        this._syncDraggablePanels();
+        return actor;
+    }
+
+    _syncDraggablePanels() {
+        const editOn = this._cfg?.layout_edit_mode === true;
+        for (const p of (this._draggablePanels || [])) {
+            try {
+                p.actor.reactive = editOn ? true : p.defaultReactive;
+                p.actor.style = editOn
+                    ? 'border: 1px dashed rgba(156, 246, 200, 0.55); border-radius: 10px; padding: 4px;'
+                    : '';
+                const saved = this._cfg?.widget_positions?.[p.key];
+                if (!saved && (!this._cfg?.widget_positions || Object.keys(this._cfg.widget_positions).length === 0)) {
+                    p.actor.x = p.defX;
+                    p.actor.y = p.defY;
+                }
+            } catch (_e) { }
+        }
     }
 
     // Per-widget on/off toggles (config.widgets); widgets stay on unless set false

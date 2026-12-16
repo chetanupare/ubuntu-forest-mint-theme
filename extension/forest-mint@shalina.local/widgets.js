@@ -38,6 +38,7 @@ export class WidgetsMixin {
         box.add_child(this._clockLabel);
         this._widgetOn('clock', box);
         this._desktopLayer.add_child(box);
+        this._registerDraggablePanel('clock', box, false);
     }
 
     _updateClock() {
@@ -134,6 +135,7 @@ export class WidgetsMixin {
         col.add_child(tSec);
 
         this._desktopLayer.add_child(col);
+        this._registerDraggablePanel('upper_left', col, false);
     }
 
     _renderWeather(d) {
@@ -356,6 +358,7 @@ export class WidgetsMixin {
         box.add_child(fSec);
 
         this._desktopLayer.add_child(box);
+        this._registerDraggablePanel('lower_left', box, false);
     }
 
     _fmtTime(sec) {
@@ -575,6 +578,7 @@ export class WidgetsMixin {
         this._widgetOn('system', sSec);
 
         this._desktopLayer.add_child(col);
+        this._registerDraggablePanel('upper_right', col, false);
     }
 
     _onRealtimeNotification(source, notif) {
@@ -843,6 +847,7 @@ export class WidgetsMixin {
         this._widgetOn('rss', nSec);
 
         this._desktopLayer.add_child(col);
+        this._registerDraggablePanel('lower_right', col, false);
     }
 
     _renderGithub(d) {

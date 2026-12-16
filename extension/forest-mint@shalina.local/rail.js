@@ -258,6 +258,13 @@ export class RailMixin {
             ['applications-graphics-symbolic', 'Color Themes', () => this._toggleThemeMenu(monitor, railW)],
             ['preferences-desktop-wallpaper-symbolic', 'Change Wallpaper', () => GLib.spawn_command_line_async('gnome-control-center background')],
             ['view-grid-symbolic', 'Toggle Widgets', () => this._toggleWidgetsMenu(monitor, railW)],
+            ['transform-move-symbolic', 'Toggle Drag Layout', () => {
+                const cfg = this._loadConfig();
+                cfg.layout_edit_mode = !(cfg.layout_edit_mode === true);
+                this._saveConfig(cfg);
+                this._syncDraggablePanels();
+                this._showToast(cfg.layout_edit_mode ? 'Drag widgets to reposition' : 'Widget positions locked');
+            }],
             ['applications-engineering-symbolic', 'Docker Containers', () => this._toggleDockerMenu(monitor, railW)],
             ['go-home-symbolic', 'Smart Home Hub', () => this._toggleSmartHomeMenu(monitor, railW)],
             ['notifications-symbolic', 'Notifications & Calendar', () => Main.panel.statusArea.dateMenu?.menu.toggle()],

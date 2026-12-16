@@ -24,6 +24,8 @@
   "surface_opacity": 0.65,
   "moss_enabled": true,
   "moss_keep_running_on_lock": false,
+  "layout_edit_mode": false,
+  "widget_positions": {},
   "focus_min": 25,
   "break_min": 5,
   "focus_auto_break": false,

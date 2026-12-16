@@ -460,6 +460,7 @@ export class PanelsMixin {
         }
 
         this._desktopLayer.add_child(this._aiBox);
+        this._registerDraggablePanel('ai', this._aiBox, true);
     }
 
     _appendAiBubble(role, text) {

@@ -2,6 +2,11 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.9.4
+- Configurable drag-and-drop widget repositioning (`layout_edit_mode` + `widget_positions` persistence) with **Toggle Drag Layout** in Control Panel and **Reset Widget Positions** in Preferences
+- Minimize/collapse chevron on every desktop widget section (`_makeSection`)
+- **Minimize Theme Configuration** (`window-minimize-symbolic`) button on the Preferences window header
+
 ## v1.9.3
 - Added **Desktop Wallpaper** picker (`Choose Image...` + restore default) in Preferences (`org.gnome.desktop.background` `picture-uri` / `picture-uri-dark`) and **Change Wallpaper** shortcut in the Control Panel menu
 

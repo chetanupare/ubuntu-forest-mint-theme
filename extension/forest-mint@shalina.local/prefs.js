@@ -68,6 +68,13 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         });
 
         const displayGroup = new Adw.PreferencesGroup({title: 'Display & Clock'});
+        const minWinBtn = new Gtk.Button({
+            icon_name: 'window-minimize-symbolic',
+            tooltip_text: 'Minimize Theme Configuration',
+            css_classes: ['flat'],
+        });
+        minWinBtn.connect('clicked', () => window.minimize());
+        displayGroup.set_header_suffix(minWinBtn);
 
         const clockRow = new Adw.SwitchRow({
             title: '24-Hour Clock',
@@ -824,6 +831,27 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             title: 'Desktop & Rail Widgets',
             description: 'Changes apply live to your desktop',
         });
+
+        const dragModeRow = new Adw.SwitchRow({
+            title: 'Drag & Drop Repositioning',
+            subtitle: 'Unlock desktop widget panels so you can drag them anywhere',
+            active: cfg.layout_edit_mode === true,
+        });
+        dragModeRow.connect('notify::active', () =>
+            this._updateConfig(c => { c.layout_edit_mode = dragModeRow.active; })
+        );
+        widgetsGroup.add(dragModeRow);
+
+        const resetPosRow = new Adw.ActionRow({
+            title: 'Reset Widget Positions',
+            subtitle: 'Restore default desktop coordinates for all dragged widgets',
+            activatable: true,
+        });
+        resetPosRow.add_suffix(new Gtk.Image({ icon_name: 'edit-undo-symbolic', valign: Gtk.Align.CENTER }));
+        resetPosRow.connect('activated', () =>
+            this._updateConfig(c => { c.widget_positions = {}; })
+        );
+        widgetsGroup.add(resetPosRow);
 
         const presetKeys = Object.keys(LAYOUT_PRESETS);
         const presetModel = new Gtk.StringList();
