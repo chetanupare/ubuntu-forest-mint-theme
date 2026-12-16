@@ -178,6 +178,8 @@ def get_system():
                 pass
 
     gpu_pct = _read_gpu_pct()
+    temp_c = _read_cpu_temp()
+    uptime_str = _read_uptime()
 
     write_json(state_file, {"cpu_total": total, "cpu_idle": idle, "rx": rx_bytes, "tx": tx_bytes, "net_ts": now})
     return {
@@ -191,7 +193,49 @@ def get_system():
         "battery_status": bat_status,
         "ac_online": ac_online,
         "gpu": gpu_pct,
+        "temp_c": temp_c,
+        "uptime": uptime_str,
     }
+
+
+def _read_cpu_temp():
+    """Return CPU package temperature in Celsius from sysfs thermal zones, or None."""
+    zones = sorted(Path("/sys/class/thermal").glob("thermal_zone*"))
+    preferred = ("x86_pkg_temp", "k10temp", "Tctl", "acpitz")
+    fallback = None
+    for z in zones:
+        try:
+            t_file = z / "temp"
+            if not t_file.exists():
+                continue
+            val = int(t_file.read_text(encoding="utf-8").strip())
+            c = round(val / 1000.0) if val > 200 else round(val)
+            if not (10 <= c <= 115):
+                continue
+            ztype = (z / "type").read_text(encoding="utf-8").strip() if (z / "type").exists() else ""
+            if any(p in ztype for p in preferred):
+                return c
+            if fallback is None:
+                fallback = c
+        except Exception:
+            pass
+    return fallback
+
+
+def _read_uptime():
+    """Return human-readable system uptime from /proc/uptime."""
+    try:
+        secs = int(float(Path("/proc/uptime").read_text(encoding="utf-8").split()[0]))
+        mins = secs // 60
+        hrs, rem_m = divmod(mins, 60)
+        days, rem_h = divmod(hrs, 24)
+        if days > 0:
+            return f"{days}d {rem_h}h"
+        if hrs > 0:
+            return f"{hrs}h {rem_m}m"
+        return f"{rem_m}m"
+    except Exception:
+        return ""
 
 
 def _read_gpu_pct():
@@ -248,6 +292,14 @@ def handle_agenda(cfg, action="list", arg=""):
         )
         ics_path.write_text(raw_text, encoding="utf-8")
 
+    from datetime import timedelta
+    today_dt = datetime.now().date()
+    try:
+        lookahead_days = max(1, min(7, int(cfg.get("agenda_days") or 1)))
+    except Exception:
+        lookahead_days = 1
+    end_dt = today_dt + timedelta(days=lookahead_days - 1)
+
     now_str = datetime.now().strftime("%Y%m%dT%H%M%S")
     events = []
     cur = {}
@@ -257,6 +309,9 @@ def handle_agenda(cfg, action="list", arg=""):
             cur = {}
         elif line == "END:VEVENT":
             if cur.get("summary") and cur.get("time"):
+                ev_dt = cur.pop("_date", None)
+                if lookahead_days > 1 and ev_dt is not None and not (today_dt <= ev_dt <= end_dt):
+                    continue
                 cur["past"] = cur.get("sort", "") < now_str
                 events.append(cur)
         elif line.startswith("UID:"):
@@ -264,7 +319,17 @@ def handle_agenda(cfg, action="list", arg=""):
         elif line.startswith("DTSTART"):
             val = line.split(":", 1)[-1]
             m = re.search(r"T(\d{2})(\d{2})", val)
-            cur["time"] = f"{m.group(1)}:{m.group(2)}" if m else "All day"
+            t_disp = f"{m.group(1)}:{m.group(2)}" if m else "All day"
+            dm = re.match(r"^(\d{4})(\d{2})(\d{2})", val)
+            if dm:
+                try:
+                    ev_d = datetime(int(dm.group(1)), int(dm.group(2)), int(dm.group(3))).date()
+                    cur["_date"] = ev_d
+                    if lookahead_days > 1 and ev_d > today_dt:
+                        t_disp = f"{ev_d.strftime('%a')} {t_disp}"
+                except Exception:
+                    pass
+            cur["time"] = t_disp
             cur["sort"] = val
         elif line.startswith("SUMMARY:"):
             cur["summary"] = line.split(":", 1)[1].strip()

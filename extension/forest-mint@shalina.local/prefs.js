@@ -305,6 +305,14 @@ export default class ForestMintPreferences extends ExtensionPreferences {
         );
         feedsGroup.add(rssLabelRow);
 
+        const agendaDaysRow = Adw.SpinRow.new_with_range(1, 7, 1);
+        agendaDaysRow.title = 'Agenda Lookahead (days)';
+        agendaDaysRow.value = Math.max(1, Math.min(7, Number(cfg.agenda_days) || 1));
+        agendaDaysRow.connect('notify::value', () =>
+            this._updateConfig(c => { c.agenda_days = Math.round(agendaDaysRow.value); })
+        );
+        feedsGroup.add(agendaDaysRow);
+
         generalPage.add(feedsGroup);
 
         const backupGroup = new Adw.PreferencesGroup({

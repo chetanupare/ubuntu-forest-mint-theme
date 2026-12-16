@@ -5,6 +5,7 @@
   "clock_24h": true,
   "preferred_monitor": "primary",
   "calendar_ics": "~/.config/forest-mint/agenda.ics",
+  "agenda_days": 1,
   "todos_file": "~/.config/forest-mint/todos.json",
   "github_username": "chetanupare",
   "freellm_url": "http://127.0.0.1:3001",

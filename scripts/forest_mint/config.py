@@ -79,6 +79,7 @@ CONFIG_DOCS = {
     "language": ("UI language (reserved)", "only 'en' is bundled; more languages later"),
     "preferred_monitor": ("Monitor that hosts the desktop widgets", '"primary" or a number (0, 1, ...)'),
     "calendar_ics": ("Path to your calendar file", "ICS format"),
+    "agenda_days": ("Days of upcoming agenda events to show (1-7)", "default 1"),
     "todos_file": ("Path to the to-do list file", "JSON"),
     "notes_file": ("Path to the quick-notes file (Moss 'remember this' notes)", "JSON"),
     "github_username": ("GitHub user for the contributions widget", "e.g. chetanupare"),

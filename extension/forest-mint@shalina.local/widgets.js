@@ -529,6 +529,8 @@ export class WidgetsMixin {
                 sSec.add_child(this._netSubLbl);
             }
         }
+        this._sysTempLbl = new St.Label({ text: '', style_class: 'fm-net-sub', visible: false });
+        sSec.add_child(this._sysTempLbl);
         col.add_child(sSec);
         this._widgetOn('system', sSec);
 
@@ -682,6 +684,17 @@ export class WidgetsMixin {
             }
         }
         this._netSubLbl.set_text(`↓ ${d.rx_mbs} MB/s   ↑ ${d.tx_mbs} MB/s`);
+        if (this._sysTempLbl) {
+            const parts = [];
+            if (typeof d.temp_c === 'number') parts.push(`Temp ${d.temp_c}°C`);
+            if (d.uptime) parts.push(`Up ${d.uptime}`);
+            if (parts.length) {
+                this._sysTempLbl.set_text(parts.join(' • '));
+                this._sysTempLbl.visible = true;
+            } else {
+                this._sysTempLbl.visible = false;
+            }
+        }
 
         const hasBat = typeof d.battery === 'number';
         const batPct = hasBat ? Math.max(0, Math.min(100, d.battery)) : 0;

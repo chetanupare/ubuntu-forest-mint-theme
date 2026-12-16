@@ -332,7 +332,13 @@ export class PanelsMixin {
             }, ['--action', 'replay']);
         });
         const clearBtn = this._makeIconBtn('edit-clear-all-symbolic', 'fm-sec-action', () => {
+            this._lastAiReply = '';
             this._runHelper('ai', () => this._renderAiHistory([]), ['--action', 'clear']);
+        });
+        const copyBtn = this._makeIconBtn('edit-copy-symbolic', 'fm-sec-action', () => {
+            if (!this._lastAiReply) return;
+            St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._lastAiReply);
+            this._aiStatusLbl?.set_text('Copied reply to clipboard');
         });
         const collapseBtn = this._makeIconBtn('window-minimize-symbolic', 'fm-sec-action', () => {
             this._aiBox.visible = false;
@@ -340,6 +346,7 @@ export class PanelsMixin {
         });
         hdr.add_child(speakBtn);
         hdr.add_child(replayBtn);
+        hdr.add_child(copyBtn);
         hdr.add_child(clearBtn);
         hdr.add_child(collapseBtn);
         this._aiBox.add_child(hdr);
@@ -454,6 +461,8 @@ export class PanelsMixin {
 
     _appendAiBubble(role, text) {
         if (!this._aiMsgBox) return;
+        if (role !== 'user' && text)
+            this._lastAiReply = text;
         const prefix = role === 'user' ? 'You: ' : 'AI: ';
         const lbl = new St.Label({
             text: `${prefix}${text}`,

@@ -178,6 +178,32 @@ class TestForestDataConfig(unittest.TestCase):
         m_run.assert_called_once()
         self.assertEqual(m_run.call_args[0][0], ["playerctl", "position", "42"])
 
+    def test_agenda_lookahead_days(self):
+        from datetime import datetime, timedelta
+        from forest_mint import system as sys_mod
+        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y%m%d")
+        far_future = (datetime.now() + timedelta(days=10)).strftime("%Y%m%d")
+        ics = (
+            "BEGIN:VCALENDAR\nVERSION:2.0\n"
+            f"BEGIN:VEVENT\nUID:t1\nDTSTART:{tomorrow}T103000\nSUMMARY:Tomorrow Sync\nEND:VEVENT\n"
+            f"BEGIN:VEVENT\nUID:t2\nDTSTART:{far_future}T110000\nSUMMARY:Far Future\nEND:VEVENT\n"
+            "END:VCALENDAR\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            ics_path = Path(tmp) / "agenda.ics"
+            ics_path.write_text(ics, encoding="utf-8")
+            res = sys_mod.handle_agenda({"calendar_ics": str(ics_path), "agenda_days": 3})
+        self.assertTrue(res["available"])
+        summaries = [e["summary"] for e in res["events"]]
+        self.assertIn("Tomorrow Sync", summaries)
+        self.assertNotIn("Far Future", summaries)
+
+    def test_read_uptime_format(self):
+        from forest_mint import system as sys_mod
+        up = sys_mod._read_uptime()
+        self.assertIsInstance(up, str)
+        self.assertTrue(len(up) > 0)
+
 
 if __name__ == "__main__":
     unittest.main()

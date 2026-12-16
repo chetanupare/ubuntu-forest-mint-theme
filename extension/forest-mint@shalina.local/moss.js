@@ -1477,13 +1477,15 @@ export class MossMixin {
             this._mossCell(cr, ox, oy, bx0 + 2.0, by0 - 2.0 - sp * 6.0, 1.5, 1.2, '#f49f86', (1.0 - sp) * 0.7);
         }
 
-        // Gentle mint firefly / sparkle when calm or curious
+        // Gentle mint/sunset firefly / sparkle when calm or curious
         if (mc.show_fireflies && (m.mood === 'calm' || m.mood === 'approach') && !this._mossReduced) {
             const fp = (now * 0.35) % 1.0;
             const fx = bx0 + 8.0 + Math.sin(now * 1.7) * 11.0;
             const fy = by0 - 3.0 + Math.cos(now * 2.3) * 3.5;
             const fa = 0.35 + 0.45 * Math.sin(fp * Math.PI * 2);
-            this._mossCell(cr, ox, oy, fx, fy, 1.0, 1.0, '#b5f0c0', fa);
+            const hrFf = new Date().getHours();
+            const ffCol = (hrFf >= 19 || hrFf < 6) ? '#ffd166' : '#b5f0c0';
+            this._mossCell(cr, ox, oy, fx, fy, 1.0, 1.0, ffCol, fa);
             this._mossCell(cr, ox, oy, fx + 0.25, fy + 0.25, 0.5, 0.5, '#ffffff', fa);
         }
 

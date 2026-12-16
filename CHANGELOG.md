@@ -2,6 +2,12 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.6.0
+- One-click **Copy last reply** (`St.Clipboard`) on the AI Assistant box
+- Multi-day Agenda lookahead (`agenda_days`: 1–7 days) with day-prefix labels
+- CPU package temperature & uptime (`Temp 48°C • Up 3h 12m`) sub-line under System Meters
+- Warm sunset/night golden-amber firefly tint for Moss (`hr >= 19 || hr < 6`)
+
 ## v1.5.0
 - Right-side rail popover anchoring (`_railMenuX`) across all rail and panel menus
 - 3-day weather min/max forecast (`temperature_2m_min` / `max°/min°`)
