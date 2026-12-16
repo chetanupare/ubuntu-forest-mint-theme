@@ -108,6 +108,11 @@ export default class ForestMintExtension extends Extension {
             this._signals.push([this._cfgMonitor, this._cfgMonitor.connect('changed', () => this._onConfigChanged())]);
         }
 
+        if (Main.sessionMode) {
+            this._signals.push([Main.sessionMode, Main.sessionMode.connect('updated', () => this._onSessionModeChanged())]);
+        }
+        this._onSessionModeChanged();
+
         // 5. Start periodic updates (intervals from config.refresh_intervals)
         const ri = this._cfg.refresh_intervals || {};
         const clockSec = Math.max(1, ri.clock_sec || 1);
@@ -159,10 +164,7 @@ export default class ForestMintExtension extends Extension {
         for (const id of this._timers)
             GLib.Source.remove(id);
         this._timers = [];
-        if (this._mossTimer) {
-            GLib.Source.remove(this._mossTimer);
-            this._mossTimer = null;
-        }
+        this._stopMossTimer();
         if (this._batAnimTimer) {
             GLib.Source.remove(this._batAnimTimer);
             this._batAnimTimer = null;
@@ -237,6 +239,8 @@ export default class ForestMintExtension extends Extension {
         this._cfgReloadTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
             this._cfgReloadTimer = null;
             this._cfg = this._loadConfig();
+            this._mossKeepRunningOnLock = this._cfg.moss_keep_running_on_lock === true;
+            this._onSessionModeChanged();
             if (this._railLabel)
                 this._railLabel.text = this._cfg.rail_label || 'UBUNTU 26.04 LTS PERSONAL';
             // Clock format applies on the next tick; weather unit on the next fetch
@@ -1157,6 +1161,7 @@ export default class ForestMintExtension extends Extension {
         this._mossRailW = railW;
         this._mossPath = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'forest-mint', 'moss.json']);
         this._mossEnabled = this._cfg.moss_enabled !== false;
+        this._mossKeepRunningOnLock = this._cfg.moss_keep_running_on_lock === true;
         this._mossState = this._loadMossState();
         this._mossMood = 'curious';
         this._mossLast = GLib.get_monotonic_time() / 1000000.0;
@@ -1311,6 +1316,12 @@ export default class ForestMintExtension extends Extension {
 
         this._desktopLayer.add_child(this._mossArea);
         this._updateMossDock();
+        this._startMossTimer();
+    }
+
+    _startMossTimer() {
+        if (this._mossTimer || !this._mossArea || !this._mossEnabled)
+            return;
         let lastTick = GLib.get_monotonic_time() / 1000000.0;
         this._mossTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
             if (!this._mossArea || !this._mossArea.visible)
@@ -1327,6 +1338,26 @@ export default class ForestMintExtension extends Extension {
             this._mossArea.queue_repaint();
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    _stopMossTimer() {
+        if (this._mossTimer) {
+            GLib.Source.remove(this._mossTimer);
+            this._mossTimer = null;
+        }
+    }
+
+    _onSessionModeChanged() {
+        const locked = Main.sessionMode?.currentMode === 'unlock-dialog';
+        if (locked) {
+            if (this._mossKeepRunningOnLock && this._mossEnabled) {
+                this._startMossTimer();
+            } else {
+                this._stopMossTimer();
+            }
+        } else if (this._mossEnabled) {
+            this._startMossTimer();
+        }
     }
 
     _mossHit(lx, ly) {
@@ -1502,7 +1533,7 @@ export default class ForestMintExtension extends Extension {
         }
         const m = this._mossMonitor;
         const menuW = 210;
-        const menuH = 330;
+        const menuH = 366;
         const mx = Math.max(m.x + 8, Math.min(m.x + m.width - menuW - 8, Math.round(sx)));
         const my = Math.max(m.y + 8, Math.min(m.y + m.height - menuH - 8, Math.round(sy - menuH)));
         this._mossMenu = new St.BoxLayout({
@@ -1545,6 +1576,16 @@ export default class ForestMintExtension extends Extension {
                     this._saveMossState();
                     this._mossFeel('roam', true);
                 }
+            }],
+            [this._mossKeepRunningOnLock ? '✓ Run on lock screen' : 'Run on lock screen', () => {
+                this._mossKeepRunningOnLock = !this._mossKeepRunningOnLock;
+                try {
+                    const cfg = this._loadConfig();
+                    cfg.moss_keep_running_on_lock = this._mossKeepRunningOnLock;
+                    GLib.file_set_contents(this._configPath, JSON.stringify(cfg, null, 2));
+                } catch (_e) {}
+                this._onSessionModeChanged();
+                this._showToast(this._mossKeepRunningOnLock ? 'Moss will keep running on lock screen' : 'Moss will pause on lock screen');
             }],
             ['Disable Moss', () => {
                 this._mossEnabled = false;

@@ -16,6 +16,8 @@
   "rss_url": "https://hnrss.org/frontpage",
   "rss_source_label": "Hacker News",
   "rail_label": "UBUNTU 26.04 LTS PERSONAL",
+  "moss_enabled": true,
+  "moss_keep_running_on_lock": false,
   "refresh_intervals": {
     "clock_sec": 1,
     "system_sec": 2,

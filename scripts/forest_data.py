@@ -99,6 +99,7 @@ CONFIG_DOCS = {
     "rss_source_label": ("Label shown above the RSS feed", "e.g. Hacker News"),
     "rail_label": ("Vertical text on the left rail", "e.g. UBUNTU 26.04 LTS PERSONAL"),
     "moss_enabled": ("Show Moss, the desktop companion", "true | false"),
+    "moss_keep_running_on_lock": ("Keep Moss running when the screen locks", "true | false"),
     "widgets": ("Per-widget on/off toggles", "JSON object: weather, todos, notifications, agenda, system, github, rss, music, lyrics, clock — set any to false to hide it (log out/in to apply)"),
     "refresh_intervals": ("Widget refresh rates in seconds", 'JSON object: clock_sec, system_sec, mpris_sec, docker_sec, agenda_sec, weather_sec, github_sec, rss_sec'),
 }
@@ -1238,7 +1239,7 @@ def handle_ai(cfg, action="chat", arg="", speak=True):
         '[[ACTION:{"type":"play_song","arg":"song or artist"}]], '
         '[[ACTION:{"type":"media_control","arg":"PlayPause|Next|Previous|Stop"}]], '
         '[[ACTION:{"type":"set_city","arg":"CityName"}]], '
-        '[[ACTION:{"type":"set_config","arg":"key=value"}]] (use for other settings: weather_unit=celsius|fahrenheit, clock_24h=true|false, moss_enabled=true|false, github_username, rss_url, rss_source_label, rail_label; NEVER for freellm_api_key or ha_token), '
+        '[[ACTION:{"type":"set_config","arg":"key=value"}]] (use for other settings: weather_unit=celsius|fahrenheit, clock_24h=true|false, moss_enabled=true|false, moss_keep_running_on_lock=true|false, github_username, rss_url, rss_source_label, rail_label; NEVER for freellm_api_key or ha_token), '
         '[[ACTION:{"type":"docker_action","arg":"start|stop|restart container_name"}]], '
         '[[ACTION:{"type":"smarthome_toggle","arg":"entity_id"}]], '
         '[[ACTION:{"type":"alexa_announce","arg":"message to speak on Echo Dot"}]], '
