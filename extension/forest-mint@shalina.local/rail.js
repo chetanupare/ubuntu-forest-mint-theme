@@ -236,14 +236,14 @@ export class RailMixin {
             this._hubMenu.visible = show;
             return;
         }
-        const menuW = 240;
+        const menuW = 220;
         this._hubMenu = new St.BoxLayout({
             vertical: true,
             style_class: 'fm-power-menu',
             reactive: true,
             width: menuW,
             x: this._railMenuX(monitor, railW, menuW),
-            y: Math.max(monitor.y + 12, monitor.y + monitor.height - 420),
+            y: Math.max(monitor.y + 12, monitor.y + monitor.height - 250),
         });
         this._hubMenu.add_child(new St.Label({ text: 'CONTROL PANEL', style_class: 'fm-sec-header' }));
 
@@ -255,37 +255,15 @@ export class RailMixin {
                 else
                     this._runHelper('mpris-action', () => { }, ['--action', 'PlayPause']);
             }],
-            ['preferences-desktop-wallpaper-symbolic', 'Change Wallpaper', () => GLib.spawn_command_line_async('gnome-control-center background')],
-            ['view-grid-symbolic', 'Toggle Widgets', () => this._toggleWidgetsMenu(monitor, railW)],
-            ['transform-move-symbolic', 'Toggle Drag Layout', () => {
-                const cfg = this._loadConfig();
-                cfg.layout_edit_mode = !(cfg.layout_edit_mode === true);
-                this._saveConfig(cfg);
-                this._syncDraggablePanels();
-                this._showToast(cfg.layout_edit_mode ? 'Drag widgets to reposition' : 'Widget positions locked');
-            }],
-            ['edit-undo-symbolic', 'Reset Widget Positions', () => {
-                const cfg = this._loadConfig();
-                cfg.widget_positions = {};
-                this._saveConfig(cfg);
-                this._syncDraggablePanels();
-                this._showToast('Widget positions reset');
-            }],
-            ['view-fullscreen-symbolic', 'Collapse / Expand All', () => {
-                const anyOpen = (this._sectionBoxes || []).some(s => !s.isCollapsed());
-                this._setAllSectionsCollapsed(anyOpen);
-            }],
             ['applications-engineering-symbolic', 'Docker Containers', () => this._toggleDockerMenu(monitor, railW)],
             ['go-home-symbolic', 'Smart Home Hub', () => this._toggleSmartHomeMenu(monitor, railW)],
-            ['notifications-symbolic', 'Notifications & Calendar', () => Main.panel.statusArea.dateMenu?.menu.toggle()],
-            ['preferences-other-symbolic', 'GNOME Quick Settings', () => Main.panel.statusArea.quickSettings?.menu.toggle()],
             ['preferences-system-symbolic', 'System Settings', () => GLib.spawn_command_line_async('gnome-control-center')],
         ];
         for (const [iconName, label, fn] of items) {
-            const row = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER });
+            const row = new St.BoxLayout({ style_class: 'fm-row-gap-sm', y_align: Clutter.ActorAlign.CENTER, x_expand: true });
             row.add_child(new St.Icon({ icon_name: iconName, icon_size: 15 }));
-            row.add_child(new St.Label({ text: label }));
-            const btn = new St.Button({ style_class: 'fm-power-item', reactive: true, child: row });
+            row.add_child(new St.Label({ text: label, x_expand: true }));
+            const btn = new St.Button({ style_class: 'fm-power-item', reactive: true, x_expand: true, child: row });
             btn.connect('clicked', () => {
                 this._hubMenu.visible = false;
                 fn();
@@ -294,7 +272,7 @@ export class RailMixin {
         }
         this._attachEscapeClose(this._hubMenu);
         this._hideAllMenus(this._hubMenu);
-        Main.uiGroup.add_child(this._hubMenu);
+        Main.layoutManager.addChrome(this._hubMenu, { trackFullscreen: true });
     }
 
     _toggleThemeMenu(monitor, railW) {
@@ -318,7 +296,7 @@ export class RailMixin {
         this._renderThemeMenu();
         this._attachEscapeClose(this._themeMenu);
         this._hideAllMenus(this._themeMenu);
-        Main.uiGroup.add_child(this._themeMenu);
+        Main.layoutManager.addChrome(this._themeMenu, { trackFullscreen: true });
     }
 
     _renderThemeMenu() {
@@ -383,7 +361,7 @@ export class RailMixin {
         this._renderWidgetsMenu();
         this._attachEscapeClose(this._widgetsMenu);
         this._hideAllMenus(this._widgetsMenu);
-        Main.uiGroup.add_child(this._widgetsMenu);
+        Main.layoutManager.addChrome(this._widgetsMenu, { trackFullscreen: true });
     }
 
     _renderWidgetsMenu() {
@@ -534,7 +512,7 @@ export class RailMixin {
         this._volMenu.add_child(row);
         this._attachEscapeClose(this._volMenu);
         this._hideAllMenus(this._volMenu);
-        Main.uiGroup.add_child(this._volMenu);
+        Main.layoutManager.addChrome(this._volMenu, { trackFullscreen: true });
         this._runHelper('control', d => this._renderControls(d), ['--action', 'status']);
     }
 
@@ -572,7 +550,7 @@ export class RailMixin {
         this._brightMenu.add_child(row);
         this._attachEscapeClose(this._brightMenu);
         this._hideAllMenus(this._brightMenu);
-        Main.uiGroup.add_child(this._brightMenu);
+        Main.layoutManager.addChrome(this._brightMenu, { trackFullscreen: true });
         this._runHelper('control', d => this._renderControls(d), ['--action', 'status']);
     }
 
@@ -610,7 +588,7 @@ export class RailMixin {
         this._wifiMenu.add_child(this._wifiNetBox);
         this._attachEscapeClose(this._wifiMenu);
         this._hideAllMenus(this._wifiMenu);
-        Main.uiGroup.add_child(this._wifiMenu);
+        Main.layoutManager.addChrome(this._wifiMenu, { trackFullscreen: true });
         this._refreshWifiMenu();
     }
 
@@ -680,7 +658,7 @@ export class RailMixin {
         }
         this._attachEscapeClose(this._powerMenu);
         this._hideAllMenus(this._powerMenu);
-        Main.uiGroup.add_child(this._powerMenu);
+        Main.layoutManager.addChrome(this._powerMenu, { trackFullscreen: true });
     }
 
     _renderWorkspaces() {

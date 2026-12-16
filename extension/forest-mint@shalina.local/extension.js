@@ -276,7 +276,8 @@ export default class ForestMintExtension extends Extension {
 
         for (const p of [this._hubMenu, this._powerMenu, this._volMenu, this._brightMenu, this._wifiMenu, this._dockerMenu, this._shMenu, this._mossMenu, this._widgetsMenu, this._themeMenu]) {
             if (p) {
-                Main.uiGroup.remove_child(p);
+                try { Main.layoutManager.removeChrome(p); } catch (_e) { }
+                try { if (p.get_parent()) p.get_parent().remove_child(p); } catch (_e) { }
                 p.destroy();
             }
         }

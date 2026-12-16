@@ -55,7 +55,7 @@ export class PanelsMixin {
         this._shMenu.add_child(this._shAlexaEntry);
         this._attachEscapeClose(this._shMenu);
         this._hideAllMenus(this._shMenu);
-        Main.uiGroup.add_child(this._shMenu);
+        Main.layoutManager.addChrome(this._shMenu, { trackFullscreen: true });
         this._runHelper('smarthome', d => this._renderSmartHome(d));
     }
 
@@ -268,7 +268,7 @@ export class PanelsMixin {
         this._dockerMenu.add_child(this._dockerScroll);
         this._attachEscapeClose(this._dockerMenu);
         this._hideAllMenus(this._dockerMenu);
-        Main.uiGroup.add_child(this._dockerMenu);
+        Main.layoutManager.addChrome(this._dockerMenu, { trackFullscreen: true });
         this._runHelper('docker', d => this._renderDocker(d));
     }
 

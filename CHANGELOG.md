@@ -2,6 +2,10 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v2.0.2
+- Removed all theme/widget/layout configuration items from the rail Control Panel (kept only **Brightness**, **Play / Pause Media**, **Docker Containers**, **Smart Home Hub**, **System Settings**)
+- Fixed Wayland popover clicks by registering all rail/panel menus via `Main.layoutManager.addChrome(..., { trackFullscreen: true })` and expanding button hit targets (`x_expand: true`)
+
 ## v2.0.1
 - Removed theme configuration items (**Color Themes**, **Theme Preferences**) from the rail Control Panel menu
 - Fixed disposed-actor errors in `journalctl` during extension `disable()` / session shutdown (`rail.js`, `widgets.js`, `extension.js`)
