@@ -6,7 +6,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
-import {THEME_PRESETS} from './themes.js';
+import {LAYOUT_PRESETS, THEME_PRESETS} from './themes.js';
 
 export class RailMixin {
     _makeIconBtn(iconName, styleClass, onClick) {
@@ -331,7 +331,7 @@ export class RailMixin {
             return;
         }
         const menuW = 220;
-        const menuH = 528;
+        const menuH = 590;
         this._widgetsMenu = new St.BoxLayout({
             vertical: true,
             style_class: 'fm-power-menu',
@@ -410,6 +410,28 @@ export class RailMixin {
             this._renderWidgetsMenu();
         });
         this._widgetsMenu.add_child(enableAllBtn);
+
+        this._widgetsMenu.add_child(new St.Label({text: 'PRESETS', style_class: 'fm-sec-title'}));
+        for (const [pkey, preset] of Object.entries(LAYOUT_PRESETS)) {
+            const pbtn = new St.Button({
+                label: preset.label,
+                style_class: 'fm-power-item',
+                reactive: true,
+                x_align: Clutter.ActorAlign.START,
+            });
+            pbtn.connect('clicked', () => {
+                const cfg = this._loadConfig();
+                cfg.widgets = cfg.widgets || {};
+                for (const [k] of defs) {
+                    cfg.widgets[k] = preset.widgets.includes(k);
+                }
+                cfg.moss_enabled = cfg.widgets.moss !== false;
+                this._saveConfig(cfg);
+                this._applyWidgetVisibility();
+                this._renderWidgetsMenu();
+            });
+            this._widgetsMenu.add_child(pbtn);
+        }
     }
 
     _attachEscapeClose(menu) {

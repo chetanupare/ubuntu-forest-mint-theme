@@ -200,10 +200,11 @@ export class WidgetsMixin {
 
     _buildLowerLeft(x, screenH, scale) {
         const width = Math.round(330 * scale);
+        const minLowerY = Math.round(screenH * 0.48);
         const box = new St.BoxLayout({
             vertical: true,
             x,
-            y: screenH - Math.round(280 * scale),
+            y: Math.max(minLowerY, screenH - Math.round(310 * scale)),
             width,
             style_class: 'fm-col-gap-sm',
             reactive: false,
@@ -620,10 +621,11 @@ export class WidgetsMixin {
     }
 
     _buildLowerRight(x, screenH, width, scale) {
+        const minLowerY = Math.round(screenH * 0.45);
         const col = new St.BoxLayout({
             vertical: true,
             x,
-            y: screenH - Math.round(455 * scale),
+            y: Math.max(minLowerY, screenH - Math.round(455 * scale)),
             width,
             style_class: 'fm-col-gap-lg',
             reactive: false,

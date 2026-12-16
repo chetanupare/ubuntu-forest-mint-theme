@@ -5,7 +5,7 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {MOSS_SKINS, THEME_PRESETS} from './themes.js';
+import {LAYOUT_PRESETS, MOSS_SKINS, THEME_PRESETS} from './themes.js';
 
 const WIDGET_DEFS = [
     ['clock', 'Clock', 'Upper-center oversized clock and date'],
@@ -315,10 +315,39 @@ export default class ForestMintPreferences extends ExtensionPreferences {
             title: 'Desktop & Rail Widgets',
             description: 'Changes apply live to your desktop',
         });
+
+        const presetKeys = Object.keys(LAYOUT_PRESETS);
+        const presetModel = new Gtk.StringList();
+        presetModel.append('Custom');
+        for (const k of presetKeys) presetModel.append(LAYOUT_PRESETS[k].label);
+        const presetRow = new Adw.ComboRow({
+            title: 'Apply Layout Preset',
+            model: presetModel,
+            selected: 0,
+        });
+        const widgetRows = {};
+        presetRow.connect('notify::selected', () => {
+            if (presetRow.selected === 0) return;
+            const p = LAYOUT_PRESETS[presetKeys[presetRow.selected - 1]];
+            if (!p) return;
+            this._updateConfig(c => {
+                c.widgets = c.widgets || {};
+                for (const [k] of WIDGET_DEFS) {
+                    const on = p.widgets.includes(k);
+                    c.widgets[k] = on;
+                    if (widgetRows[k]) widgetRows[k].active = on;
+                }
+                c.moss_enabled = c.widgets.moss !== false;
+                mossEnabledRow.active = c.moss_enabled;
+            });
+        });
+        widgetsGroup.add(presetRow);
+
         const wCfg = cfg.widgets || {};
         for (const [key, title, subtitle] of WIDGET_DEFS) {
             const active = key === 'moss' ? mossOn : (wCfg[key] !== false);
             const row = new Adw.SwitchRow({title, subtitle, active});
+            widgetRows[key] = row;
             row.connect('notify::active', () =>
                 this._updateConfig(c => {
                     c.widgets = c.widgets || {};

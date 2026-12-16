@@ -99,6 +99,21 @@ export const MOSS_SKINS = {
     },
 };
 
+export const LAYOUT_PRESETS = {
+    full: {
+        label: 'Full HUD',
+        widgets: ['clock', 'weather', 'todos', 'music', 'lyrics', 'focus', 'notifications', 'agenda', 'system', 'notes', 'github', 'rss', 'docker', 'smarthome', 'ai', 'moss'],
+    },
+    minimal: {
+        label: 'Minimal',
+        widgets: ['clock', 'weather', 'music', 'moss'],
+    },
+    'focus-only': {
+        label: 'Focus Mode',
+        widgets: ['clock', 'focus', 'todos', 'notes', 'music'],
+    },
+};
+
 export function resolveMossConfig(cfg = {}) {
     const mc = (cfg.moss && typeof cfg.moss === 'object') ? cfg.moss : {};
     const skin = MOSS_SKINS[mc.skin] || MOSS_SKINS.terracotta;
