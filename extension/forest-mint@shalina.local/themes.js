@@ -212,9 +212,10 @@ export function buildThemeCss(cfg = {}) {
     background-color: rgba(${t.accent_rgb}, 0.16);
     border-left: 2px solid ${t.accent};
 }
-.fm-rail-date, .fm-power-item, .fm-weather-desc, .fm-todo-entry, .fm-media-btn, .fm-sys-val { color: ${t.text}; }
-.fm-rail-time, .fm-rail-btn:hover, .fm-power-item:hover, .fm-sec-action:hover, .fm-weather-temp, .fm-vol-btn:hover, .fm-agenda-time { color: ${t.accent}; }
-.fm-rail-btn { color: ${t.muted}; }
+.fm-rail-date, .fm-power-item, .fm-weather-desc, .fm-todo-entry, .fm-media-btn, .fm-sys-val, .fm-clock-time, .fm-todo-text, .fm-agenda-title, .fm-news-title, .fm-track-title { color: ${t.text}; }
+.fm-rail-time, .fm-rail-btn:hover, .fm-power-item:hover, .fm-sec-action:hover, .fm-weather-temp, .fm-vol-btn:hover, .fm-agenda-time, .fm-rail-bat-lbl { color: ${t.accent}; }
+.fm-rail-btn, .fm-clock-date, .fm-track-artist { color: ${t.muted}; }
+.fm-docker-dot-on { background-color: ${t.accent}; }
 .fm-rail-ai {
     background-color: rgba(${t.accent_rgb}, 0.18);
     border: 1px solid rgba(${t.accent_rgb}, 0.40);
@@ -226,7 +227,7 @@ export function buildThemeCss(cfg = {}) {
     border: 1px solid rgba(${t.accent_rgb}, 0.24);
 }
 .fm-clock-label { color: ${t.accent_soft}; }
-.fm-sec-header, .fm-sec-action, .fm-forecast-day, .fm-lyric-sub { color: ${t.muted}; }
+.fm-sec-header, .fm-sec-title, .fm-sec-action, .fm-forecast-day, .fm-lyric-sub { color: ${t.muted}; }
 .fm-divider { background-color: rgba(${t.accent_rgb}, 0.18); }
 .fm-todo-check { border: 1.5px solid rgba(${t.accent_rgb}, 0.55); }
 .fm-todo-check-done {

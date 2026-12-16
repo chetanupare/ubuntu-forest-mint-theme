@@ -320,6 +320,7 @@ export class RailMixin {
             btn.connect('clicked', () => {
                 const cfg = this._loadConfig();
                 cfg.theme = key;
+                if (key === 'auto') this._autoThemeColors = null;
                 this._saveConfig(cfg);
                 this._applyTheme();
                 this._renderThemeMenu();

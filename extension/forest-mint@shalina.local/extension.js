@@ -319,6 +319,8 @@ export default class ForestMintExtension extends Extension {
                 return GLib.SOURCE_REMOVE;
             }
             this._mossKeepRunningOnLock = this._cfg.moss_keep_running_on_lock === true;
+            if ((this._cfg?.theme || '') === 'auto' && !this._autoThemeColors)
+                this._autoThemeColors = null;
             this._applyTheme();
             this._applyWidgetVisibility();
             this._onSessionModeChanged();
@@ -430,14 +432,23 @@ export default class ForestMintExtension extends Extension {
                 });
             }
             const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+            const prevFile = this._themeCssFile;
             this._unloadTheme();
-            const cssPath = GLib.build_filenamev([GLib.get_home_dir(), '.cache', 'forest-mint', 'theme-override.css']);
+            if (prevFile) {
+                try { prevFile.delete(null); } catch (_e) { }
+            }
+            this._themeSeq = (this._themeSeq || 0) + 1;
+            const cssPath = GLib.build_filenamev([GLib.get_home_dir(), '.cache', 'forest-mint', `theme-override-${this._themeSeq}.css`]);
             GLib.mkdir_with_parents(GLib.path_get_dirname(cssPath), 0o755);
             GLib.file_set_contents(cssPath, buildThemeCss({ ...this._cfg, _auto_theme_colors: this._autoThemeColors }));
             const file = Gio.File.new_for_path(cssPath);
             if (theme && theme.load_stylesheet(file)) {
                 this._themeCssFile = file;
             }
+            if (this._desktopLayer)
+                this._desktopLayer.queue_relayout();
+            if (this._leftRail)
+                this._leftRail.queue_relayout();
         } catch (_e) { }
     }
 
