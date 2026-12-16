@@ -15,7 +15,7 @@ A native GNOME Shell 50 desktop composition and command center layered directly 
 
 - **Left Frosted Vertical Rail**:
   - Workspace switcher, Show Desktop, App Drawer, Notifications, Quick Settings, Settings, and Power menu (Suspend, Restart, Power Off, Logout).
-  - Quick popovers for **Volume** (`wpctl`), **Brightness** (`org.freedesktop.login1`), **Wi-Fi** (`nmcli` scan/connect/toggle), and **Bluetooth** (`bluetoothctl`).
+  - Quick popovers for **Volume** (`wpctl`), **Brightness** (`org.freedesktop.login1`), **Wi-Fi** (`nmcli` scan/connect/toggle), **Bluetooth** (`bluetoothctl`), **Color Scheme** (5 live presets), and **Widgets** (one-click toggle for all 16 widgets).
   - **Docker Containers Panel**: Scrollable list of all containers with live status and start/stop/restart controls.
   - **Smart Home Hub Panel**:
     - **Router** (`Jio AirFiber` / default gateway): Live ping latency, copy IP, open admin UI.
@@ -26,13 +26,16 @@ A native GNOME Shell 50 desktop composition and command center layered directly 
 - **Desktop Widgets (Wallpaper Layer)**:
   - **Upper Center**: Oversized mint 24-hour clock (`tabular-nums`) and date.
   - **Upper Left**: Live weather (Open-Meteo, default `Pune`) + persistent interactive To-Do checklist.
-  - **Lower Left**: MPRIS Now Playing widget with track metadata, playback controls, volume, and synced lyrics when available.
+  - **Lower Left**: MPRIS Now Playing widget with track metadata, playback controls, volume, synced lyrics, and a **Focus Timer** (25:00 Focus / 5:00 Break).
   - **Upper Right**: Live desktop notifications + ICS Agenda (`agenda.ics`) + real-time CPU, Memory, Disk, and Network meters.
-  - **Lower Right**: Live GitHub contributions heatmap, annual count, streak & repo stats (`chetanupare`), plus Hacker News / RSS feed.
+  - **Lower Right**: Persistent **Quick Notes**, live GitHub contributions heatmap, annual count, streak & repo stats (`chetanupare`), plus Hacker News / RSS feed.
   - **Bottom Center**: **FreeLLM AI Assistant** with voice mic auto-capture, TTS voice replay, conversation history, request cancellation, and desktop control actions (including config changes: "change city to Delhi", "use fahrenheit", "turn off Moss", "use 12-hour clock"). Tools Moss can run on your behalf: open apps, open a URL in the browser, open a terminal, web search (DuckDuckGo), quick notes ("remember X"), math, desktop timers/reminders (they survive a logout), volume/brightness, Wi-Fi, Docker, smart-home and media control.
 - **Moss Desktop Companion**:
-  - Flat terracotta-orange pixel companion rendered directly inside the Wayland desktop layer via `St.DrawingArea` + Cairo (with a standalone GTK3+Cairo copy at `~/.local/bin/moss.py`).
-  - Perches above the FreeLLM chat panel (or beside the rail launcher when collapsed), tracks gaze while typing, reacts to FreeLLM events (`wake`, `approach`, `thinking`, `cheer`, `fail`, `sleep`), supports petting, dragging with persistent free placement, and a right-click treats menu (**Give Moss a berry**, **Play peekaboo**, **Take a nap**, **Return to chat**, **Disable Moss**).
+  - Pixel companion rendered directly inside the Wayland desktop layer via `St.DrawingArea` + Cairo (with a standalone GTK3+Cairo copy at `~/.local/bin/moss.py`).
+  - Configurable via `moss` in `config.json` and the **Moss** tab in `gnome-extensions prefs forest-mint@shalina.local`: **5 skins** (`terracotta`, `forest-moss`, `ocean-slime`, `sakura-puff`, `midnight-ink`), **size/scale** (`0.8x`–`1.4x`), **autonomous roaming**, **sleep timeout**, **thought bubbles**, **fireflies**, and **run on lock screen** (`moss_keep_running_on_lock`).
+  - Perches above the FreeLLM chat panel (or beside the rail launcher when collapsed), tracks gaze while typing, reacts to FreeLLM events (`wake`, `approach`, `thinking`, `cheer`, `fail`, `sleep`), supports petting, dragging with persistent free placement, and a right-click treats menu (**Give Moss a berry**, **Play peekaboo**, **Take a nap**, **Run on lock screen**, **Disable Moss**).
+- **Dynamic Color Schemes**:
+  - 5 built-in presets (`forest-mint`, `midnight-cyan`, `amber-moss`, `sakura-dusk`, `monochrome-slate`) plus custom `theme_colors` overrides (`accent`, `accent_soft`, `accent_fg`, `muted`, `text`, `surface_rgb`), hot-reloaded live via `St.ThemeContext`.
 
 ## Requirements
 
@@ -84,6 +87,8 @@ All personal settings live in `~/.config/forest-mint/config.json`:
   "rss_url": "https://hnrss.org/frontpage",
   "rss_source_label": "Hacker News",
   "rail_label": "UBUNTU 26.04 LTS PERSONAL",
+  "theme": "forest-mint",
+  "theme_colors": {},
   "refresh_intervals": {
     "clock_sec": 1,
     "system_sec": 2,
@@ -96,15 +101,26 @@ All personal settings live in `~/.config/forest-mint/config.json`:
   },
   "moss_enabled": true,
   "moss_keep_running_on_lock": false,
+  "moss": {
+    "name": "Moss",
+    "skin": "terracotta",
+    "scale": 1.0,
+    "roam_enabled": true,
+    "sleep_timeout_sec": 25,
+    "show_thought_bubbles": true,
+    "show_fireflies": true
+  },
   "widgets": {
     "clock": true,
     "weather": true,
     "todos": true,
     "music": true,
     "lyrics": true,
+    "focus": true,
     "notifications": true,
     "agenda": true,
     "system": true,
+    "notes": true,
     "github": true,
     "rss": true,
     "docker": true,
@@ -164,6 +180,7 @@ gnome-extensions disable forest-mint@shalina.local && sleep 1 && gnome-extension
 python3 ~/.local/bin/forest_data.py all
 python3 ~/.local/bin/forest_data.py smarthome
 python3 ~/.local/bin/forest_data.py docker
+python3 -m unittest discover -s tests -v
 ```
 
 ## Uninstall & Restore Original GNOME Settings
