@@ -2,6 +2,13 @@
 
 All notable changes to **Ubuntu Forest Mint Theme** are documented here.
 
+## v1.9.0
+- Added **Forest Mint Studio** (`forest-mint-studio` / `scripts/forest_studio.py` + `studio/`), an interactive web configuration panel with:
+  - Live desktop HUD preview (rail edge, glass opacity, clock, widgets, Moss badge)
+  - Visual theme preset cards, custom color pickers, and Wallpaper Auto-Sample
+  - Interactive HTML5 Canvas Moss designer (click/pat/berry reactions, live skin & scale preview)
+  - Full widget toggles, multi-RSS feed editor, Focus Timer & AI/Smart Home settings, JSON export, and native `<dialog>` reset
+
 ## v1.8.0
 - Focus Timer daily completed session counter (`×N` badge)
 - Left-rail quick Play/Pause button synced with Now Playing MPRIS state
